@@ -1,11 +1,14 @@
+/* eslint-disable no-console */
 import { Server } from "http";
 import mongoose from "mongoose";
 import app from "./app";
+import { envVars } from "./app/config/env";
 
 let server: Server;
 
 const startServer = async() => {
-    await mongoose.connect('mongodb+srv://akash123:akash123@cluster0.esohypq.mongodb.net/jobayer-tour?appName=Cluster0')
+    console.log(envVars.NODE_ENV)
+    await mongoose.connect(envVars.DB_URL)
     
     console.log("Connect to Database")
     
