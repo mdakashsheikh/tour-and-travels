@@ -13,8 +13,14 @@ export enum IsActive {
     BLOCKED = "BLOCKED"
 }
 
+// auth provider
+/**
+ * email, password
+ * google authentication
+ */
+
 export interface IAuthProvider {
-    provider: string; // "Google", "Credentials"
+    provider: "google" | "credentials"; // "Google", "Credentials"
     providerId: string;
 }
 
