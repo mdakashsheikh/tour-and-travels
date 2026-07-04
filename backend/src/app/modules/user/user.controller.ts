@@ -18,8 +18,8 @@ const createUser = catchAsync(async(req: Request, res: Response, next: NextFunct
     })
 })
 
-const getAllUser = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
-    const result = await UserServices.getAllUser()
+const getAllUsers = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    const result = await UserServices.getAllUsers()
     
     sendResponse(res, {
         statusCode: httpStatus.CREATED,
@@ -32,5 +32,5 @@ const getAllUser = catchAsync(async(req: Request, res: Response, next: NextFunct
 
 export const UserControllers = {
     createUser,
-    getAllUser
+    getAllUsers
 }

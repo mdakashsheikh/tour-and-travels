@@ -28,7 +28,7 @@ const createUserService = async(payload: Partial<IUser>) => {
     return user;
 }
 
-const getAllUser = async() => {
+const getAllUsers = async() => {
     const users = await User.find({});
     
     const totalUser = await User.countDocuments()
@@ -43,5 +43,5 @@ const getAllUser = async() => {
 
 export const UserServices = {
     createUserService,
-    getAllUser
+    getAllUsers
 }
