@@ -6,6 +6,8 @@ import { sendResponse } from '../../utils/sendResponse';
 import { AuthServices } from './auth.service';
 import AppError from '../../errorHelpers/AppError';
 import { setAuthCookie } from '../../utils/setCookie';
+import { createUserToken } from '../../utils/userTokens';
+import { envVars } from '../../config/env';
 
 const credentialsLogin = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const loginInfo = await AuthServices.credentialsLogin(req.body)
@@ -92,9 +94,25 @@ const resetPassword = catchAsync(async(req: Request, res: Response, next: NextFu
     })
 })
 
+const googleCallbackController = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    
+    const user = req.user;
+    
+    if(!user) {
+        throw new AppError(httpStatus.NOT_FOUND, 'User Not Found')
+    }
+    
+    const tokenInfo = await createUserToken(user)
+    
+    setAuthCookie(res, tokenInfo)
+    
+    res.redirect(envVars.FRONTEND_URL)
+})
+
 export const AuthControllers = {
     credentialsLogin,
     getNewAccessToken,
     logout,
-    resetPassword
+    resetPassword,
+    googleCallbackController
 }
