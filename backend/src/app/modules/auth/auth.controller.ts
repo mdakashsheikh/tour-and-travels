@@ -1,3 +1,4 @@
+/* eslint-disable no-useless-assignment */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import httpStatus from 'http-status-codes';
 import { NextFunction, Request, Response } from 'express';
@@ -8,6 +9,7 @@ import AppError from '../../errorHelpers/AppError';
 import { setAuthCookie } from '../../utils/setCookie';
 import { createUserToken } from '../../utils/userTokens';
 import { envVars } from '../../config/env';
+import { JwtPayload } from 'jsonwebtoken';
 
 const credentialsLogin = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const loginInfo = await AuthServices.credentialsLogin(req.body)
@@ -84,7 +86,7 @@ const resetPassword = catchAsync(async(req: Request, res: Response, next: NextFu
     const oldPassword = req.body.oldPassword
     const decodedToken = req.user;
     
-    await AuthServices.resetPassword(oldPassword, newPassword, decodedToken)
+    await AuthServices.resetPassword(oldPassword, newPassword, decodedToken as JwtPayload)
     
     sendResponse(res, {
         success: true,
@@ -96,6 +98,12 @@ const resetPassword = catchAsync(async(req: Request, res: Response, next: NextFu
 
 const googleCallbackController = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     
+    let redirectTo = req.query.state ? req.query.state as string : ""
+    
+    if(redirectTo.startsWith("/")) {
+        redirectTo = redirectTo.slice(1)
+    }
+    
     const user = req.user;
     
     if(!user) {
@@ -106,7 +114,7 @@ const googleCallbackController = catchAsync(async(req: Request, res: Response, n
     
     setAuthCookie(res, tokenInfo)
     
-    res.redirect(envVars.FRONTEND_URL)
+    res.redirect(`${envVars.FRONTEND_URL}/${redirectTo}`)
 })
 
 export const AuthControllers = {
