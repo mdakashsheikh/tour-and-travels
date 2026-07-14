@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable no-useless-assignment */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import httpStatus from 'http-status-codes';
@@ -10,9 +11,43 @@ import { setAuthCookie } from '../../utils/setCookie';
 import { createUserToken } from '../../utils/userTokens';
 import { envVars } from '../../config/env';
 import { JwtPayload } from 'jsonwebtoken';
+import passport from 'passport';
 
 const credentialsLogin = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
-    const loginInfo = await AuthServices.credentialsLogin(req.body)
+    // const loginInfo = await AuthServices.credentialsLogin(req.body)
+    
+    passport.authenticate('local', async(error: any, user: any, info: any) => {
+        
+        if(error) {
+            // return next(error)
+            return next(new AppError(401, error))
+            // return new AppError(401, error)
+        }
+        
+        if(!user) {
+            // throw new AppError(401, info.message)
+            return next(new AppError(401, info.message))
+        }
+        
+        const userTokens = await createUserToken(user)
+        
+        // delete user.toObject().password
+        const { password: pass, ...rest } = user.toObject()
+        
+        setAuthCookie(res, userTokens)
+    
+        sendResponse(res, {
+            success: true,
+            statusCode: httpStatus.OK,
+            message: "User Logged In Successfully",
+            data: {
+                accessToken: userTokens.accessToken,
+                refreshToken: userTokens.refreshToken,
+                user: rest
+            }
+        })
+        
+    })(req, res, next)
     
     // res.cookie("accessToken", loginInfo.accessToken, {
     //     httpOnly: true,
@@ -25,15 +60,6 @@ const credentialsLogin = catchAsync(async(req: Request, res: Response, next: Nex
     //     secure: false,
     
     // }) 
-        
-    setAuthCookie(res, loginInfo)
-    
-    sendResponse(res, {
-        success: true,
-        statusCode: httpStatus.OK,
-        message: "User Logged In Successfully",
-        data: loginInfo
-    })
 })
 
 const getNewAccessToken = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
