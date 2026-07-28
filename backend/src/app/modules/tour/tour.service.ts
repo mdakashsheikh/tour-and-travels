@@ -14,7 +14,7 @@ const createTour = async(payload: ITour) => {
     return tour;
 }
 
-const getAllTour = async(query: Record<string, string>) => {
+const getAllTours = async(query: Record<string, string>) => {
     const queryBuilder = new QueryBuilder(Tour.find(), query)
     
     const tour = await queryBuilder
@@ -83,7 +83,7 @@ const deleteTourType = async(id: string) => {
 
 export const TourService = {
     createTour,
-    getAllTour,
+    getAllTours,
     updateTour,
     deleteTour,
     createTourType,

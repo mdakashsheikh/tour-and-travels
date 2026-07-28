@@ -1,10 +1,11 @@
-import { Request, Response } from "express";
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { TourService } from "./tour.service";
 import { sendResponse } from "../../utils/sendResponse";
 import httpStatus from 'http-status-codes'
 
-const createTour = catchAsync(async(req: Request, res: Response) => {
+const createTour = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const result = await TourService.createTour(req.body);
     
     sendResponse(res, {
@@ -15,6 +16,46 @@ const createTour = catchAsync(async(req: Request, res: Response) => {
     })
 })
 
+const getAllTours = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    const query = req.query;
+    const result = await TourService.getAllTours(query as Record<string, string>)
+    
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: "Tours retrived Successfully!",
+        data: result.data,
+        meta: result.meta
+    })
+})
+
+const updateTour = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    const id = req.params.id;
+    const result = await TourService.updateTour(id as string, req.body)
+    
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: 'Tour update Successfully!',
+        data: result
+    })
+})
+
+const deleteTour = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    const { id } = req.params
+    const result = await TourService.deleteTour(id as string)
+    
+    sendResponse(res, {
+        statusCode: httpStatus.OK,
+        success: true,
+        message: "Tour deleted Successfully!",
+        data: result
+    })
+})
+
 export const TourController = {
-    createTour
+    createTour,
+    getAllTours,
+    updateTour,
+    deleteTour,
 }
