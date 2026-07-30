@@ -81,6 +81,11 @@ const deleteTourType = async(id: string) => {
     return await TourType.findByIdAndDelete(id)
 }
 
+const getAllTourTypes = async() => {
+    return await TourType.find()
+}
+
+
 export const TourService = {
     createTour,
     getAllTours,
@@ -88,5 +93,6 @@ export const TourService = {
     deleteTour,
     createTourType,
     updateTourType,
-    deleteTourType
+    deleteTourType,
+    getAllTourTypes,
 }
