@@ -11,7 +11,7 @@ export const TourType = model<ITourType>("TourType", tourTypeSchema)
 
 const tourSchema = new Schema<ITour>({
     title: { type: String, required: true },
-    slug: { type: String, required: true },
+    slug: { type: String, unique: true },
     description: { type: String },
     images: { type: [String], default: [] },
     location: { type: String },
@@ -36,6 +36,41 @@ const tourSchema = new Schema<ITour>({
      }
 }, {
     timestamps: true
+})
+
+tourSchema.pre("save", async function() {
+    if(this.isModified("title")) {
+        const baseSlug = this.title.toLowerCase().split(" ").join("-")
+        let slug = `${baseSlug}`
+        
+        let counter = 0;
+        while(await Tour.exists({ slug })) {
+            slug = `${slug}-${counter++}`
+        }
+        
+        this.slug = slug
+    }
+    
+    return
+})
+
+tourSchema.pre("findOneAndUpdate", async function () {
+    const tour = this.getUpdate() as Partial<ITour>
+    
+    if(tour.title) {
+        const baseSlug = tour.title.toLowerCase().split(" ").join("-")
+        let slug = `${baseSlug}`
+        
+        let counter = 0;
+        while(await Tour.exists({ slug })) {
+            slug = `${slug}-${counter++}`
+        }
+        
+        tour.slug = slug
+    }
+    
+    this.setUpdate(tour)
+    return
 })
 
 export const Tour = model<ITour>("Tour", tourSchema)

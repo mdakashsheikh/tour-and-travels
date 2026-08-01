@@ -10,7 +10,7 @@ const divisionSchema = new Schema<IDivision>({
     timestamps: true
 });
 
-divisionSchema.pre("save", async function(next) {
+divisionSchema.pre("save", async function() {
     if(this.isModified("name")) {
         const baseSlug = this.name.toLowerCase().split(" ").join("-")
         let slug = `${baseSlug}-division`
@@ -23,7 +23,26 @@ divisionSchema.pre("save", async function(next) {
         this.slug = slug
     }
     
-    next()
+    return
+})
+
+divisionSchema.pre("findOneAndUpdate", async function () {
+    const division = this.getUpdate() as Partial<IDivision>
+    
+    if(division.name ) {
+        const baseSlug = division.name.toLowerCase().split(" ").join("-")
+        let slug = `${baseSlug}-division`
+        
+        let counter = 0;
+        while(await Division.exists({ slug })) {
+            slug = `${slug}-${counter++}`
+        }
+        
+        division.slug = slug
+    }
+    
+    this.setUpdate(division)
+    return
 })
 
 export const Division = model<IDivision>("Division", divisionSchema)
