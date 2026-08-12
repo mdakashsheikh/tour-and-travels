@@ -50,6 +50,7 @@ export class QueryBuilder<T> {
 
         return this;
     }
+    
     paginate(): this {
 
         const page = Number(this.query.page) || 1
