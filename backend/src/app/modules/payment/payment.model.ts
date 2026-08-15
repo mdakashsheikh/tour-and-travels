@@ -33,4 +33,4 @@ const paymentSchema = new Schema<IPayment>({
     timestamps: true
 })
 
-export const payment = model<IPayment>("Payment", paymentSchema)
+export const Payment = model<IPayment>("Payment", paymentSchema)
