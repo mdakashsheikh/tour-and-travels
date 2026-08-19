@@ -1,7 +1,7 @@
 import { QueryBuilder } from "../../utils/QueryBuilder";
 import { tourSearchableFields } from "./tour.constant";
 import { ITour, ITourType } from "./tour.interface";
-import { Tour, TourType } from "./tour.modle";
+import { Tour, TourType } from "./tour.model";
 
 const createTour = async(payload: ITour) => {
     const existingTour = await Tour.findOne({ title: payload.title })
