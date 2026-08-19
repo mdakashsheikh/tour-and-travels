@@ -2,10 +2,10 @@ import AppError from "../../errorHelpers/AppError";
 import { User } from "../user/user.model";
 import { BOOKING_STATUS, IBooking } from "./booking.interface";
 import httpStatus from "http-status-codes"
-import { Booking } from "./booking.medel";
+import { Booking } from "./booking.model";
 import { Payment } from "../payment/payment.model";
 import { PAYMENT_STATUS } from "../payment/payment.interface";
-import { Tour } from "../tour/tour.modle";
+import { Tour } from "../tour/tour.model";
 
 const getTransactionId = () => {
     return `tran_${Date.now()}_${Math.floor( Math.random() * 1000 )}`
