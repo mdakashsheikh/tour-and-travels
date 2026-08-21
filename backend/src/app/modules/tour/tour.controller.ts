@@ -65,7 +65,7 @@ const getAllTourTypes =  catchAsync(async(req: Request, res: Response, next: Nex
 
 const createTourType = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const { name } = req.body
-    const result = await TourService.createTourType(name)
+    const result = await TourService.createTourType(req.body)
     
     sendResponse(res, {
         statusCode: httpStatus.CREATED,

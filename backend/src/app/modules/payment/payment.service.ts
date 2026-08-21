@@ -1,0 +1,196 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import httpStatus from 'http-status-codes';
+import AppError from "../../errorHelpers/AppError"
+import { BOOKING_STATUS } from "../booking/booking.interface"
+import { Booking } from "../booking/booking.model"
+import { PAYMENT_STATUS } from "./payment.interface"
+import { Payment } from "./payment.model"
+import { ISSLCommerz } from '../sslCommerz/sslCommerz.interface';
+import { SSLService } from '../sslCommerz/sslCommerz.service';
+
+const initPayment = async(bookingId: string) => {
+    const payment = await Payment.findOne({ booking: bookingId })
+    
+    if(!payment) {
+        throw new AppError(httpStatus.NOT_FOUND, "Payment Not Found!")
+    }
+    
+    const booking = await Booking.findById(payment.booking)
+    
+    const userAddress = (booking?.user as any).address
+    const userEmail = (booking?.user as any).email
+    const userPhoneNumber = (booking?.user as any).phone
+    const userName = (booking?.user as any).name
+
+    const sslPayload: ISSLCommerz = {
+        address: userAddress,
+        email: userEmail,
+        phoneNumber: userPhoneNumber,
+        name: userName,
+        amount: payment.amount,
+        transactionId: payment.transactionId
+    }
+
+    const sslPayment = await SSLService.sslPaymentInit(sslPayload)
+
+    return {
+        paymentUrl: sslPayment.GatewayPageURL
+    }
+}
+
+const successPayment = async (query: Record<string, string>) => {
+    const session = await Booking.startSession()
+
+    try {
+        session.startTransaction()
+
+        const updatedPayment = await Payment.findOneAndUpdate(
+            { transactionId: query.transactionId },
+            {
+                status: PAYMENT_STATUS.PAID
+            },
+            {
+                returnDocument: "after",
+                runValidators: true,
+                session
+            }
+        )
+
+        if (!updatedPayment) {
+            throw new Error("Payment not found")
+        }
+
+        await Booking.findByIdAndUpdate(
+            updatedPayment.booking,
+            {
+                status: BOOKING_STATUS.COMPLETE
+            },
+            {
+                returnDocument: "after",
+                runValidators: true,
+                session
+            }
+        )
+        
+        await session.commitTransaction()
+
+        return {
+            success: true,
+            message: "Payment Completed Successfully"
+        }
+    } catch (error) {
+        await session.abortTransaction()
+        throw error
+    } finally {
+        await session.endSession()
+    }
+}
+
+const failPayment = async(query: Record<string, string>) => {
+    // Update Booking Status to Fail
+    // Update Payment Status to Fail
+    
+    const session = await Booking.startSession()
+
+    try {
+        session.startTransaction()
+
+        const updatedPayment = await Payment.findOneAndUpdate(
+            { transactionId: query.transactionId },
+            {
+                status: PAYMENT_STATUS.FAILED
+            },
+            {
+                returnDocument: "after",
+                runValidators: true,
+                session
+            }
+        )
+
+        if (!updatedPayment) {
+            throw new Error("Payment not found")
+        }
+
+        await Booking.findByIdAndUpdate(
+            updatedPayment.booking,
+            {
+                status: BOOKING_STATUS.FAILED
+            },
+            {
+                returnDocument: "after",
+                runValidators: true,
+                session
+            }
+        )
+        
+        await session.commitTransaction()
+
+        return {
+            success: false,
+            message: "Payment Failed"
+        }
+    } catch (error) {
+        await session.abortTransaction()
+        throw error
+    } finally {
+        await session.endSession()
+    }
+}
+
+const cancelPayment = async(query: Record<string, string>) => {
+    // Update Booking Status to Cancel
+    // Update Payment Status to Cancel
+    
+    const session = await Booking.startSession()
+
+    try {
+        session.startTransaction()
+
+        const updatedPayment = await Payment.findOneAndUpdate(
+            { transactionId: query.transactionId },
+            {
+                status: PAYMENT_STATUS.CANCELLED
+            },
+            {
+                returnDocument: "after",
+                runValidators: true,
+                session
+            }
+        )
+
+        if (!updatedPayment) {
+            throw new Error("Payment not found")
+        }
+
+        await Booking.findByIdAndUpdate(
+            updatedPayment.booking,
+            {
+                status: BOOKING_STATUS.CANCEL
+            },
+            {
+                returnDocument: "after",
+                runValidators: true,
+                session
+            }
+        )
+        
+        await session.commitTransaction()
+
+        return {
+            success: false,
+            message: "Payment Canceled"
+        }
+    } catch (error) {
+        await session.abortTransaction()
+        throw error
+    } finally {
+        await session.endSession()
+    }
+}
+
+export const PaymentService = {
+    initPayment,
+    successPayment,
+    failPayment,
+    cancelPayment
+}

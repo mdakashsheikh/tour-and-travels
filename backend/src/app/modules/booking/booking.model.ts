@@ -16,7 +16,7 @@ const bookingSchema = new Schema<IBooking>(
     payment: {
       type: Schema.Types.ObjectId,
       ref: "Payment",
-      required: true,
+      required: false,
     },
     status: {
       type: String,
