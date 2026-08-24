@@ -7,16 +7,28 @@ import { handlerDupliateError } from "../helpers/handleDuplicateError"
 import { handlerCastError } from "../helpers/handleCastError"
 import { handlerZodError } from "../helpers/handleZodError"
 import { handlerValidationError } from "../helpers/handleValidationError"
+import { TErrorSources } from "../interfaces/error.types"
+import { deleteImageFromCloudinary } from "../config/cloudinary.config"
 
 
-export const globalErrorHandler = ((err: any, req: Request, res: Response, next: NextFunction) => {
+export const globalErrorHandler = async(err: any, req: Request, res: Response, next: NextFunction) => {
     if(envVars.NODE_ENV === 'development') {
         console.log(err)
     }
     
+    if(req.file) {
+        await deleteImageFromCloudinary(req.file.path)
+    }
+    
+    if(req.files && Array.isArray(req.files) && Number(req.files?.length) > 0) {
+        const imageUrls = (req.files as Express.Multer.File[]).map(file => file.path)
+        
+        await Promise.all(imageUrls.map(url => deleteImageFromCloudinary(url)))
+    }
+    
     let statusCode = 500
     let message = "Something went wrong!"
-    let errorSources: any[] = []
+    let errorSources: TErrorSources[] = []
     
     if(err.code === 11000) {
         const simplifiedError = handlerDupliateError(err)
@@ -63,4 +75,4 @@ export const globalErrorHandler = ((err: any, req: Request, res: Response, next:
         err: envVars.NODE_ENV === 'development' ? err : null,
         stack: envVars.NODE_ENV === 'development' ? err.stack : null
     })
-})
+}

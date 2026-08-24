@@ -7,10 +7,7 @@ import httpStatus from 'http-status-codes'
 import { ITour } from "./tour.interface";
 
 const createTour = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
-     console.log({
-        data: req.body,
-        files: req.files
-    })
+   
     const payload: ITour = {
         ...req.body,
         images: (req.files as Express.Multer.File[]).map(file => file.path)
@@ -41,7 +38,12 @@ const getAllTours = catchAsync(async(req: Request, res: Response, next: NextFunc
 
 const updateTour = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const id = req.params.id;
-    const result = await TourService.updateTour(id as string, req.body)
+    
+    const payload: ITour = {
+        ...req.body,
+        images: (req.files as Express.Multer.File[]).map(file => file.path)
+    }
+    const result = await TourService.updateTour(id as string, payload)
     
     sendResponse(res, {
         statusCode: httpStatus.OK,

@@ -52,7 +52,11 @@ const getSingleDivision = catchAsync(async(req: Request, res: Response, next: Ne
 
 const updateDivision = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const id = req.params.id;
-    const result = await DivisionService.updateDivision(id as string, req.body)
+    const payload: IDivision = {
+        ...req.body,
+        thumbnail: req.file?.path
+    }
+    const result = await DivisionService.updateDivision(id as string, payload)
     
     sendResponse(res, {
         statusCode: 200,
