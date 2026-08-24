@@ -4,7 +4,7 @@ import { IDivision } from "./division.interface";
 const divisionSchema = new Schema<IDivision>({
     name: { type: String, required: true, unique: true },
     slug: { type: String, unique: true },
-    thumbnil: { type: String },
+    thumbnail: { type: String },
     description: { type: String }
 }, {
     timestamps: true
