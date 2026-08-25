@@ -1,3 +1,4 @@
+import { deleteImageFromCloudinary } from "../../config/cloudinary.config";
 import { QueryBuilder } from "../../utils/QueryBuilder";
 import { tourSearchableFields } from "./tour.constant";
 import { ITour, ITourType } from "./tour.interface";
@@ -41,19 +42,30 @@ const updateTour = async(id: string, payload: Partial<ITour>) => {
         throw new Error("Tour not found!")
     }
 
-    if(payload.images && payload.images.length > 0 && existingTour.images && Number(existingTour.images) > 0) {
+       if (payload.images && payload.images.length > 0 && existingTour.images && existingTour.images.length > 0) {
         payload.images = [...payload.images, ...existingTour.images]
     }
 
-    if(payload.deleteImages && payload.deleteImages.length > 0 && existingTour.images && existingTour.images.length > 0) {
-        const resetDBImage = existingTour.images.filter(imageUrl => !payload.deleteImages?.includes(imageUrl))
-        
-        payload.images = [...resetDBImage];
+    if (payload.deleteImages && payload.deleteImages.length > 0 && existingTour.images && existingTour.images.length > 0) {
+
+        const restDBImages = existingTour.images.filter(imageUrl => !payload.deleteImages?.includes(imageUrl))
+
+        const updatedPayloadImages = (payload.images || [])
+            .filter(imageUrl => !payload.deleteImages?.includes(imageUrl))
+            .filter(imageUrl => !restDBImages.includes(imageUrl))
+
+        payload.images = [...restDBImages, ...updatedPayloadImages]
+
+
     }
 
-    const updateTour = await Tour.findByIdAndUpdate(id, payload, { new: true })
+    const updatedTour = await Tour.findByIdAndUpdate(id, payload, { new: true });
 
-    return updateTour
+    if (payload.deleteImages && payload.deleteImages.length > 0 && existingTour.images && existingTour.images.length > 0) {
+        await Promise.all(payload.deleteImages.map(url => deleteImageFromCloudinary(url)))
+    }
+
+    return updatedTour;
 }
 
 const deleteTour = async(id: string) => {
