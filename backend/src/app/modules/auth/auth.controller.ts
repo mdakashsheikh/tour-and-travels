@@ -20,13 +20,13 @@ const credentialsLogin = catchAsync(async(req: Request, res: Response, next: Nex
         
         if(error) {
             // return next(error)
-            return next(new AppError(401, error))
+            return next(new AppError(error.statusCode || 401, error.message))
             // return new AppError(401, error)
         }
         
         if(!user) {
             // throw new AppError(401, info.message)
-            return next(new AppError(401, info.message))
+            return next(new AppError(info.statusCode || 401, info.message))
         }
         
         const userTokens = await createUserToken(user)

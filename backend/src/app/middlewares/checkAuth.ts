@@ -5,7 +5,6 @@ import { verifyToken } from "../utils/jwt"
 import { envVars } from "../config/env"
 import { JwtPayload } from "jsonwebtoken"
 import { User } from "../modules/user/user.model"
-import { IsActive } from '../modules/user/user.interface';
 
 export const checkAuth = (...authRoles: string[]) => async (req: Request, res: Response, next: NextFunction) => {
     
@@ -24,14 +23,7 @@ export const checkAuth = (...authRoles: string[]) => async (req: Request, res: R
         if(!isUserExists) {
             throw new AppError(httpStatus.BAD_REQUEST, "User does not exists")
         }
-        
-        if(isUserExists.isActive === IsActive.BLOCKED || isUserExists.isActive === IsActive.INACTIVE) {
-            throw new AppError(httpStatus.BAD_REQUEST, `User is ${isUserExists.isActive}`)
-        }
-        
-        if(isUserExists.isDeleted) {
-            throw new AppError(httpStatus.BAD_REQUEST, "User is Deleted!")
-        }
+
         
         if(!verifiedToken) {
             throw new AppError(403, "You are not authorized")
