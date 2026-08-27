@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import bcryptjs from 'bcryptjs';
@@ -61,9 +62,22 @@ const changePassword = async(oldPassword: string, newPassword: string, decodedTo
     return true;
 }
 
-const resetPassword = async(oldPassword: string, newPassword: string, decodedToken: JwtPayload) => {
+const resetPassword = async(payload: Record<string, any>, decodedToken: JwtPayload) => {
+    if(payload.id != decodedToken.userId) {
+        throw new AppError(401, "You can not reset your password!")
+    }
     
-    return {}
+    const isUserExist = await User.findById(decodedToken.userId)
+    
+    if(!isUserExist) {
+        throw new AppError(404, "User does not exist.")
+    }
+    
+    const hashedPassword = await bcryptjs.hash(payload.newPassword, Number(envVars.BCRYPT_SALT_ROUND))
+    
+    isUserExist.password = hashedPassword
+    
+    await isUserExist.save()
 }
 
 const setPassword = async(userId: string, plainPassword: string) => {
