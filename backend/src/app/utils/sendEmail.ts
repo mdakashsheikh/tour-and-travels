@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import nodemailer from "nodemailer";
+import SMTPTransport from "nodemailer/lib/smtp-transport";
 import path from "path";
 import ejs from "ejs";
 
@@ -15,7 +16,7 @@ const transporter = nodemailer.createTransport({
         user: envVars.EMAIL_SENDER.SMTP_USER,
         pass: envVars.EMAIL_SENDER.SMTP_PASS,
     },
-});
+} as SMTPTransport.Options);
 
 interface SendEmailOptions {
     to: string;
