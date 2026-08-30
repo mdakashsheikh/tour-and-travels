@@ -44,9 +44,21 @@ const cancelPayment = catchAsync(async(req: Request, res: Response) => {
     }
 })
 
+const getInvoiceDownloadUrl = catchAsync(async(req: Request, res: Response) => {
+    const { paymentId } = req.params;
+    const result = await PaymentService.getInvoiceDownloadUrl(paymentId as string)
+    sendResponse(res, {
+        statusCode: 200,
+        success: true,
+        message: "Invoice download URL retrived Successfully",
+        data: result
+    })
+})
+
 export const PaymentController = {
     initPayment,
     successPayment,
     failPayment,
-    cancelPayment
+    cancelPayment,
+    getInvoiceDownloadUrl
 }

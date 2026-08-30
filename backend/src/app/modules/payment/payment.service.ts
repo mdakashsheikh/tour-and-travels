@@ -11,6 +11,7 @@ import { generatePdf, IInvoiceData } from '../../utils/invoice';
 import { ITour } from '../tour/tour.interface';
 import { IUser } from '../user/user.interface';
 import { sendEmail } from '../../utils/sendEmail';
+import { uploadBufferToCloudinary } from '../../config/cloudinary.config';
 
 const initPayment = async(bookingId: string) => {
     const payment = await Payment.findOne({ booking: bookingId })
@@ -75,26 +76,55 @@ const successPayment = async (query: Record<string, string>) => {
                 session
             }
         )
-        .populate("tour", "title")
-        .populate("user", "name email")
-        
-        if(!updatedBooking) {
-            throw new AppError(401, "Booking not found")
+            .populate("tour", "title")
+            .populate("user", "name email")
+
+        if (!updatedBooking) {
+            throw new AppError(
+                404,
+                "Booking not found"
+            )
         }
-        
+
+        const user = updatedBooking.user as unknown as IUser
+        const tour = updatedBooking.tour as unknown as ITour
+
         const invoiceData: IInvoiceData = {
-            bookingDate: updatedBooking?.createdAt as Date,
-            guestCount: Number(updatedBooking?.guestCount),
-            totalAmount: updatedPayment?.amount,
-            tourTitle: (updatedBooking?.tour as unknown as ITour).title,
-            transactionId: updatedPayment?.transactionId,
-            userName: (updatedBooking.user as unknown as IUser).name
+            bookingDate: updatedBooking.createdAt as Date,
+            guestCount: Number(updatedBooking.guestCount),
+            totalAmount: updatedPayment.amount,
+            tourTitle: tour.title,
+            transactionId: updatedPayment.transactionId,
+            userName: user.name
         }
-        
+
         const pdfBuffer = await generatePdf(invoiceData)
-        
+
+        const cloudinaryResult = await uploadBufferToCloudinary(
+            pdfBuffer,
+            "invoice"
+        )
+
+        if (!cloudinaryResult) {
+            throw new AppError(
+                500,
+                "Error uploading PDF"
+            )
+        }
+
+        await Payment.findByIdAndUpdate(
+            updatedPayment._id,
+            {
+                invoiceUrl: cloudinaryResult.secure_url
+            },
+            {
+                runValidators: true,
+                session
+            }
+        )
+
         await sendEmail({
-            to: (updatedBooking.user as unknown as IUser).email,
+            to: user.email,
             subject: "Your Booking Invoice",
             templateName: "invoice",
             templateData: invoiceData,
@@ -106,7 +136,7 @@ const successPayment = async (query: Record<string, string>) => {
                 }
             ]
         })
-        
+
         await session.commitTransaction()
 
         return {
@@ -114,7 +144,10 @@ const successPayment = async (query: Record<string, string>) => {
             message: "Payment Completed Successfully"
         }
     } catch (error) {
-        await session.abortTransaction()
+        if (session.inTransaction()) {
+            await session.abortTransaction()
+        }
+
         throw error
     } finally {
         await session.endSession()
@@ -223,9 +256,26 @@ const cancelPayment = async(query: Record<string, string>) => {
     }
 }
 
+const getInvoiceDownloadUrl = async(paymentId: string) => {
+    const payment = await Payment.findById(paymentId)
+        .select("invoiceUrl")
+        .orFail(new Error("Payment not found."))
+        
+    if(!payment) {
+        throw new AppError(401, "Payment not found.")
+    }
+        
+    if(!payment.invoiceUrl) {
+        throw new AppError(401, "No invoice found.")
+    }
+    
+    return payment.invoiceUrl
+}
+
 export const PaymentService = {
     initPayment,
     successPayment,
     failPayment,
-    cancelPayment
+    cancelPayment,
+    getInvoiceDownloadUrl
 }

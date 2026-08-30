@@ -1,27 +1,283 @@
-<h1>Booking Invoice</h1>
+<!DOCTYPE html>
+<html lang="en">
 
-<p>Hello <%= userName %>,</p>
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-<p>Thank you for your booking!</p>
+    <title>Booking Confirmation</title>
+</head>
 
-<hr>
+<body style="
+    margin: 0;
+    padding: 0;
+    background-color: #f1f5f9;
+    font-family: Arial, Helvetica, sans-serif;
+">
 
-<h2>Booking Details</h2>
+    <div style="
+        max-width: 620px;
+        margin: 40px auto;
+        background: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+    ">
 
-<p><strong>Tour:</strong> <%= tourTitle %></p>
+        <!-- Header -->
+        <div style="
+            background: linear-gradient(135deg, #2563eb, #7c3aed);
+            padding: 35px 30px;
+            color: white;
+            text-align: center;
+        ">
 
-<p><strong>Booking Date:</strong> <%= new Date(bookingDate).toLocaleDateString() %></p>
+            <div style="
+                font-size: 12px;
+                font-weight: bold;
+                letter-spacing: 2px;
+                margin-bottom: 10px;
+            ">
+                JOBAYER TOUR & TRAVEL
+            </div>
 
-<p><strong>Guest Count:</strong> <%= guestCount %></p>
+            <h1 style="
+                margin: 0;
+                font-size: 28px;
+            ">
+                Booking Confirmed 🎉
+            </h1>
 
-<p><strong>Payment ID:</strong> <%= transactionId %></p>
+            <p style="
+                margin: 10px 0 0;
+                font-size: 14px;
+                color: #dbeafe;
+            ">
+                Your payment has been successfully completed.
+            </p>
 
-<p><strong>Amount Paid:</strong> <%= totalAmount %> BDT</p>
+        </div>
 
-<hr>
 
-<p>Your payment has been successfully completed.</p>
+        <!-- Content -->
+        <div style="padding: 35px 30px;">
 
-<p>Your invoice PDF is attached to this email.</p>
+            <p style="
+                margin-top: 0;
+                color: #0f172a;
+                font-size: 16px;
+            ">
+                Hello <strong><%= userName %></strong>,
+            </p>
 
-<p>Thank you for choosing us!</p>
+            <p style="
+                color: #64748b;
+                font-size: 14px;
+                line-height: 1.7;
+            ">
+                Thank you for choosing us. Your booking has been
+                successfully confirmed. Here are your booking details:
+            </p>
+
+
+            <!-- Booking Card -->
+            <div style="
+                margin-top: 25px;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                overflow: hidden;
+            ">
+
+                <div style="
+                    background: #eff6ff;
+                    padding: 14px 18px;
+                    color: #2563eb;
+                    font-size: 14px;
+                    font-weight: bold;
+                ">
+                    BOOKING DETAILS
+                </div>
+
+
+                <div style="padding: 18px;">
+
+                    <table width="100%" cellpadding="8" cellspacing="0">
+
+                        <tr>
+                            <td style="color: #64748b; font-size: 13px;">
+                                Tour
+                            </td>
+
+                            <td style="
+                                color: #0f172a;
+                                font-size: 13px;
+                                font-weight: bold;
+                                text-align: right;
+                            ">
+                                <%= tourTitle %>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="color: #64748b; font-size: 13px;">
+                                Booking Date
+                            </td>
+
+                            <td style="
+                                color: #0f172a;
+                                font-size: 13px;
+                                font-weight: bold;
+                                text-align: right;
+                            ">
+                                <%= new Date(bookingDate).toLocaleDateString("en-GB", {
+                                    day: "2-digit",
+                                    month: "long",
+                                    year: "numeric"
+                                }) %>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="color: #64748b; font-size: 13px;">
+                                Guests
+                            </td>
+
+                            <td style="
+                                color: #0f172a;
+                                font-size: 13px;
+                                font-weight: bold;
+                                text-align: right;
+                            ">
+                                <%= guestCount %>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td style="color: #64748b; font-size: 13px;">
+                                Transaction ID
+                            </td>
+
+                            <td style="
+                                color: #0f172a;
+                                font-size: 11px;
+                                font-weight: bold;
+                                text-align: right;
+                            ">
+                                <%= transactionId %>
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- Payment Status -->
+            <div style="
+                margin-top: 20px;
+                background: #f0fdf4;
+                border: 1px solid #bbf7d0;
+                border-radius: 10px;
+                padding: 15px 18px;
+            ">
+
+                <table width="100%">
+                    <tr>
+
+                        <td style="
+                            color: #166534;
+                            font-size: 13px;
+                            font-weight: bold;
+                        ">
+                            ✓ Payment Successful
+                        </td>
+
+                        <td style="
+                            color: #166534;
+                            font-size: 15px;
+                            font-weight: bold;
+                            text-align: right;
+                        ">
+                            BDT <%= Number(totalAmount).toFixed(2) %>
+                        </td>
+
+                    </tr>
+                </table>
+
+            </div>
+
+
+            <!-- Invoice -->
+            <div style="
+                margin-top: 25px;
+                padding: 18px;
+                background: #f8fafc;
+                border-radius: 10px;
+                text-align: center;
+            ">
+
+                <p style="
+                    margin: 0;
+                    color: #475569;
+                    font-size: 13px;
+                ">
+                    📎 Your detailed invoice PDF is attached to this email.
+                </p>
+
+            </div>
+
+
+            <p style="
+                margin-top: 30px;
+                color: #64748b;
+                font-size: 13px;
+                line-height: 1.6;
+            ">
+                We appreciate your trust in us and hope you have
+                an unforgettable journey.
+            </p>
+
+            <p style="
+                color: #0f172a;
+                font-size: 14px;
+                font-weight: bold;
+            ">
+                Thank you for booking with us! ✈️
+            </p>
+
+        </div>
+
+
+        <!-- Footer -->
+        <div style="
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            padding: 20px 30px;
+            text-align: center;
+        ">
+
+            <p style="
+                margin: 0;
+                color: #64748b;
+                font-size: 11px;
+            ">
+                This is an automated email. Please do not reply to this message.
+            </p>
+
+            <p style="
+                margin: 8px 0 0;
+                color: #94a3b8;
+                font-size: 10px;
+            ">
+                © <%= new Date().getFullYear() %> Tour & Travel
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>
