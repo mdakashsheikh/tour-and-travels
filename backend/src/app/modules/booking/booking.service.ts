@@ -35,9 +35,9 @@ const createBooking = async(payload: Partial<IBooking>, userId: string) => {
         const amount = Number(tour.costFrom) * Number(payload.guestCount!)
 
         const booking = await Booking.create([{
-            user: userId,
+            ...payload,
+            user: user._id,
             status: BOOKING_STATUS.PENDING,
-            ...payload
         }], { session })
 
         const payment = await Payment.create([{
@@ -84,7 +84,7 @@ const createBooking = async(payload: Partial<IBooking>, userId: string) => {
     } catch (error) {
         await session.abortTransaction()
         session.endSession()
-        // throw new AppError(httpStatus.BAD_REQUEST, error) // ❌❌
+        // throw new AppError(httpStatus.BAD_REQUEST, error)
         throw error
     }
 }
