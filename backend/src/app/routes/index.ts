@@ -37,7 +37,7 @@ const moduleRoutes = [
     {
         path: "/otp",
         router: OtpRoutes
-    }
+    },
 ]
 
 moduleRoutes.forEach((data) => {

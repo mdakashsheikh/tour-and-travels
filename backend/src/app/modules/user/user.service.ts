@@ -58,7 +58,7 @@ const updateUser = async( userId: string, payload: Partial<IUser>, decodedToken:
         payload.password = await bcryptjs.hash(payload.password, Number(envVars.BCRYPT_SALT_ROUND))
     }
     
-    const newUpdateUser = await User.findByIdAndUpdate(userId, payload, { new: true, runValidators: true })
+    const newUpdateUser = await User.findByIdAndUpdate(userId, payload, { returnDocument: "after", runValidators: true })
     
     return newUpdateUser
 }

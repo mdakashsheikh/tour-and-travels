@@ -51,7 +51,7 @@ const createBooking = async(payload: Partial<IBooking>, userId: string) => {
             .findByIdAndUpdate(
                 booking[0]._id, 
                 { payment: payment[0]._id },
-                { new: true, runValidators: true, session }
+                { returnDocument: "after", runValidators: true, session }
             )
             .populate("user", "name email phone address")
             .populate("tour", "title costFrom")
