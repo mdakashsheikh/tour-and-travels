@@ -1,5 +1,27 @@
-<h1>Invoice for Booking ></h1>
-<p>Payment ID:</p>
-<p>Amount Paid:</p>
+<h1>Booking Invoice</h1>
+
+<p>Hello <%= userName %>,</p>
+
 <p>Thank you for your booking!</p>
-<p><a>Download Invoice PDF</a></p>
+
+<hr>
+
+<h2>Booking Details</h2>
+
+<p><strong>Tour:</strong> <%= tourTitle %></p>
+
+<p><strong>Booking Date:</strong> <%= new Date(bookingDate).toLocaleDateString() %></p>
+
+<p><strong>Guest Count:</strong> <%= guestCount %></p>
+
+<p><strong>Payment ID:</strong> <%= transactionId %></p>
+
+<p><strong>Amount Paid:</strong> <%= totalAmount %> BDT</p>
+
+<hr>
+
+<p>Your payment has been successfully completed.</p>
+
+<p>Your invoice PDF is attached to this email.</p>
+
+<p>Thank you for choosing us!</p>
