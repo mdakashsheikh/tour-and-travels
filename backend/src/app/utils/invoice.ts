@@ -39,8 +39,8 @@ export const generatePdf = async (
              * ----------------------------------------
              */
             const colors = {
-                primary: "#2563EB",
-                primaryDark: "#1E40AF",
+                primary: "#527cd5",
+                primaryDark: "#3860e4",
                 secondary: "#7C3AED",
                 success: "#16A34A",
                 successLight: "#DCFCE7",
@@ -494,17 +494,6 @@ export const generatePdf = async (
                     14
                 )
                 .fill(colors.primaryDark)
-
-            // Small accent
-            doc
-                .roundedRect(
-                    margin,
-                    currentY,
-                    6,
-                    totalHeight,
-                    3
-                )
-                .fill(colors.secondary)
 
             doc
                 .font("Helvetica")
