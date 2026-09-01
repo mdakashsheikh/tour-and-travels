@@ -1,3 +1,4 @@
+import { deleteImageFromCloudinary } from "../../config/cloudinary.config";
 import { IDivision } from "./division.interface";
 import { Division } from "./division.model";
 
@@ -51,7 +52,11 @@ const updateDivision = async(id: string, payload: Partial<IDivision>) => {
         throw new Error("A division with this name already exists")
     }
     
-    const updateDivision = await Division.findByIdAndUpdate(id, payload, { new: true, runValidators: true })
+    const updateDivision = await Division.findByIdAndUpdate(id, payload, { returnDocument: "after", runValidators: true })
+    
+    if(payload.thumbnail && existingDivision.thumbnail) {
+        await deleteImageFromCloudinary(existingDivision.thumbnail)
+    }
     
     return updateDivision
 }

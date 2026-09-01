@@ -1,6 +1,6 @@
 export interface IDivision {
     name: string;
     slug: string;
-    thumbnil?: string;
+    thumbnail?: string;
     description?: string;
 }

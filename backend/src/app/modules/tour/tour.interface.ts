@@ -23,5 +23,9 @@ export interface ITour {
   minAge?: number;
   division: Types.ObjectId;
   tourType: Types.ObjectId;
+<<<<<<< HEAD
+=======
+  deleteImages?: string[];
+>>>>>>> upstream/main
 }
 

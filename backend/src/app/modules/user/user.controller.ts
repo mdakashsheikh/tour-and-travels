@@ -37,20 +37,51 @@ const updateUser = catchAsync(async(req: Request, res: Response, next: NextFunct
     })
 })
 
-const getAllUsers = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
-    const result = await UserServices.getAllUsers()
+const getAllUsers = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
+    const query = req.query;
+    const result = await UserServices.getAllUsers(query as Record<string, string>);
+
+    // res.status(httpStatus.OK).json({
+    //     success: true,
+    //     message: "All Users Retrieved Successfully",
+    //     data: users
+    // })
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.CREATED,
+        message: "All Users Retrieved Successfully",
+        data: result.data,
+        meta: result.meta
+    })
+})
+
+const getMe = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    const decodedToken = req.user as JwtPayload
+    const result = await UserServices.getMe(decodedToken.userId)
     
     sendResponse(res, {
         statusCode: httpStatus.CREATED,
         success: true,
-        message: 'All Users Retrived Successfully',
-        data: result.data,
-        meta: result.meta
+        message: 'Your Profile Retrived Successfully',
+        data: result.data
+    })
+})
+
+const getSingleUser = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    const id = req.params.id;
+    const result = await UserServices.getSingleUser(id as string)
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "User Retrived Successfully",
+        data: result.data
     })
 })
 
 export const UserControllers = {
     createUser,
     getAllUsers,
-    updateUser
+    updateUser,
+    getMe,
+    getSingleUser
 }

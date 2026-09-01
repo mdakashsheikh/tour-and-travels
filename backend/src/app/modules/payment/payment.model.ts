@@ -34,6 +34,11 @@ const paymentSchema = new Schema<IPayment>(
     timestamps: true,
   },
 );
+<<<<<<< HEAD
 
 export const Payment = model<IPayment>("Payment", paymentSchema);
 
+=======
+
+export const Payment = model<IPayment>("Payment", paymentSchema);
+>>>>>>> upstream/main

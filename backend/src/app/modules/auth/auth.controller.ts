@@ -20,13 +20,13 @@ const credentialsLogin = catchAsync(async(req: Request, res: Response, next: Nex
         
         if(error) {
             // return next(error)
-            return next(new AppError(401, error))
+            return next(new AppError(error.statusCode || 401, error.message))
             // return new AppError(401, error)
         }
         
         if(!user) {
             // throw new AppError(401, info.message)
-            return next(new AppError(401, info.message))
+            return next(new AppError(info.statusCode || 401, info.message))
         }
         
         const userTokens = await createUserToken(user)
@@ -106,19 +106,61 @@ const logout = catchAsync(async(req: Request, res: Response, next: NextFunction)
     })
 })
 
-const resetPassword = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+const changePassword = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     
     const newPassword = req.body.newPassword;
     const oldPassword = req.body.oldPassword
     const decodedToken = req.user;
     
-    await AuthServices.resetPassword(oldPassword, newPassword, decodedToken as JwtPayload)
+    await AuthServices.changePassword(oldPassword, newPassword, decodedToken as JwtPayload)
     
     sendResponse(res, {
         success: true,
         statusCode: httpStatus.OK,
         message: "Password Change Successfully!",
         data: null
+    })
+})
+
+const resetPassword = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    const decodedToken = req.user;
+    
+    await AuthServices.resetPassword(req.body, decodedToken as JwtPayload)
+    
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "Password Change Successfully!",
+        data: null
+    })
+})
+
+const setPassword = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    
+    const decodedToken = req.user as JwtPayload;
+    const { password } = req.body;
+        
+    await AuthServices.setPassword(decodedToken.userId, password)
+    
+    sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "Password Set Successfully!",
+        data: null
+    })
+})
+
+const forgetPassword = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
+    
+    const { email } = req.body
+        
+    const data = await AuthServices.forgetPassword(email)
+    
+    await sendResponse(res, {
+        success: true,
+        statusCode: httpStatus.OK,
+        message: "Email Sent Successfully!",
+        data: data
     })
 })
 
@@ -147,6 +189,9 @@ export const AuthControllers = {
     credentialsLogin,
     getNewAccessToken,
     logout,
+    changePassword,
     resetPassword,
+    setPassword,
+    forgetPassword,
     googleCallbackController
 }

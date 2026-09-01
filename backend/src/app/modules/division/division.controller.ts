@@ -3,11 +3,17 @@ import { NextFunction, Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { DivisionService } from "./division.service";
 import { sendResponse } from "../../utils/sendResponse";
+import { file } from "zod";
+import { IDivision } from "./division.interface";
 
 
 const createDivision = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
 
-    const result = await DivisionService.createDivision(req.body)
+    const payload: IDivision = {
+        ...req.body,
+        thumbnail: req.file?.path
+    }
+    const result = await DivisionService.createDivision(payload)
     
     sendResponse(res, {
         statusCode: 201,
@@ -46,7 +52,11 @@ const getSingleDivision = catchAsync(async(req: Request, res: Response, next: Ne
 
 const updateDivision = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const id = req.params.id;
-    const result = await DivisionService.updateDivision(id as string, req.body)
+    const payload: IDivision = {
+        ...req.body,
+        thumbnail: req.file?.path
+    }
+    const result = await DivisionService.updateDivision(id as string, payload)
     
     sendResponse(res, {
         statusCode: 200,
