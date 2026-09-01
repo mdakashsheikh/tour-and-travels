@@ -32,6 +32,12 @@ const createUserService = async(payload: Partial<IUser>) => {
 
 const updateUser = async( userId: string, payload: Partial<IUser>, decodedToken: JwtPayload ) => {
     
+    if(decodedToken.role === Role.USER || decodedToken.role === Role.GUIDE) {
+        if(userId !== decodedToken.userId) {
+            throw new AppError(401, "You are not authorized")
+        }
+    }
+    
     const isUserExist = await User.findById(userId)
     
     if(!isUserExist) {
