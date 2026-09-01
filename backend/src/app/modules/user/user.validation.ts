@@ -39,18 +39,6 @@ export const updateUserZodSchema = z.object({
         .string({ message: "Name must be string" })
         .min(2, { message: "Name too short. Minimum 2 charecter " })
         .max(50, { message: "Name is too long." }).optional(),
-    password: z
-        .string()
-        .min(8)
-        .regex(/^(?=.*[A-Z])/, {
-            message: "Password must contain at least 1 uppercase letter."
-        })
-        .regex(/^(?=.*[!@#$%^&*])/, {
-            message: "Password must contain at least 1 speacial character."
-        })
-        .regex(/^(?=.*\d)/, {
-            message: "Password must contain at least 1 number."
-        }).optional(),
     phone: z.string({ message: "Phone Number must be a string" })
         .regex(/^(?:\+8801\d{9}|01\d{9})$/, {
             message: "Phone number must be valid for Bangladesh. Format: +8801XXXXXXXXX or 01XXXXXXXXX"
