@@ -3,6 +3,7 @@ import { catchAsync } from "../../utils/catchAsync";
 import { PaymentService } from "./payment.service";
 import { envVars } from "../../config/env";
 import { sendResponse } from "../../utils/sendResponse";
+import { SSLService } from "../sslCommerz/sslCommerz.service";
 
 const initPayment = catchAsync(async(req: Request, res: Response) => {
     const bookingId = req.params.bookingId as string;
@@ -55,10 +56,22 @@ const getInvoiceDownloadUrl = catchAsync(async(req: Request, res: Response) => {
     })
 })
 
+const validatePayment = catchAsync(async(req: Request, res: Response) => {
+    const result = await SSLService.validatePayment(req.body)
+    console.log("sslcommerz ipn", req.body);
+    sendResponse(res, {
+        statusCode: 200,
+        success: true,
+        message: "Payment Validate Successfully",
+        data: result
+    })
+})
+
 export const PaymentController = {
     initPayment,
     successPayment,
     failPayment,
     cancelPayment,
-    getInvoiceDownloadUrl
+    getInvoiceDownloadUrl,
+    validatePayment
 }
