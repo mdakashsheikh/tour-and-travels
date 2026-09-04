@@ -32,7 +32,6 @@ const getAllDivision = catchAsync(async(req: Request, res: Response, next: NextF
         success: true,
         message: "All Devision Retrived",
         data: results.data,
-        meta: results.meta
     })
 })
 

@@ -14,15 +14,23 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importDefault(require("mongoose"));
 const app_1 = __importDefault(require("./app"));
+const env_1 = require("./app/config/env");
+const seedSuperAdmin_1 = require("./app/utils/seedSuperAdmin");
+const redis_config_1 = require("./app/config/redis.config");
 let server;
 const startServer = () => __awaiter(void 0, void 0, void 0, function* () {
-    yield mongoose_1.default.connect('mongodb+srv://akash123:akash123@cluster0.esohypq.mongodb.net/jobayer-tour?appName=Cluster0');
+    console.log(env_1.envVars.NODE_ENV);
+    yield mongoose_1.default.connect(env_1.envVars.DB_URL);
     console.log("Connect to Database");
     server = app_1.default.listen(5000, () => {
         console.log('Server is listening on PORT 5000');
     });
 });
-startServer();
+(() => __awaiter(void 0, void 0, void 0, function* () {
+    yield (0, redis_config_1.connectRedis)();
+    yield startServer();
+    yield (0, seedSuperAdmin_1.seedSuperAdmin)();
+}))();
 process.on('unhandledRejection', () => {
     console.log('Unhandled Rejection detected... Server shutting down.');
     if (server) {
