@@ -26,11 +26,36 @@ const startServer = () => __awaiter(void 0, void 0, void 0, function* () {
         console.log('Server is listening on PORT 5000');
     });
 });
-(() => __awaiter(void 0, void 0, void 0, function* () {
-    yield (0, redis_config_1.connectRedis)();
-    yield startServer();
-    yield (0, seedSuperAdmin_1.seedSuperAdmin)();
-}))();
+// Vercel runs this file as a serverless function: it needs an exported handler
+// instead of app.listen(), and connections are reused across warm invocations.
+let dbReady = null;
+const connectOnce = () => {
+    if (!dbReady) {
+        dbReady = (() => __awaiter(void 0, void 0, void 0, function* () {
+            yield mongoose_1.default.connect(env_1.envVars.DB_URL);
+            console.log("Connect to Database");
+            yield (0, seedSuperAdmin_1.seedSuperAdmin)();
+        }))().catch((err) => {
+            dbReady = null;
+            throw err;
+        });
+        // Redis is only needed for OTP; don't block or crash requests on it.
+        (0, redis_config_1.connectRedis)().catch((err) => console.log('Redis connection failed', err));
+    }
+    return dbReady;
+};
+const handler = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    yield connectOnce();
+    return (0, app_1.default)(req, res);
+});
+exports.default = handler;
+if (!process.env.VERCEL) {
+    (() => __awaiter(void 0, void 0, void 0, function* () {
+        yield (0, redis_config_1.connectRedis)();
+        yield startServer();
+        yield (0, seedSuperAdmin_1.seedSuperAdmin)();
+    }))();
+}
 process.on('unhandledRejection', () => {
     console.log('Unhandled Rejection detected... Server shutting down.');
     if (server) {
