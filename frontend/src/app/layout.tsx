@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import "./globals.css";
+import { AuthProvider } from "@/context/auth-context";
+import { Navbar } from "@/components/navbar";
+import { Footer } from "@/components/footer";
+
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "Tour & Travels | Explore Bangladesh",
+    template: "%s | Tour & Travels",
+  },
+  description: "Find and book guided tours across every division of Bangladesh.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${jakarta.variable} ${geistMono.variable} h-full antialiased`}>
+      <body className="flex min-h-full flex-col font-sans">
+        <AuthProvider>
+          <Navbar />
+          <main className="flex flex-1 flex-col">{children}</main>
+          <Footer />
+        </AuthProvider>
+      </body>
+    </html>
+  );
+}
