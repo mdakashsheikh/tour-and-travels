@@ -13,8 +13,10 @@ on:
   workflow_dispatch:
 
 env:
-  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID || vars.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID || vars.VERCEL_FRONTEND_PROJECT_ID }}
+  # The Vercel CLI reads the token from this env var.
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
 concurrency:
   group: frontend-${{ github.ref }}
@@ -52,21 +54,31 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - name: Check Vercel settings
+        run: |
+          missing=""
+          [ -n "$VERCEL_TOKEN" ] || missing="$missing VERCEL_TOKEN(secret)"
+          [ -n "$VERCEL_ORG_ID" ] || missing="$missing VERCEL_ORG_ID"
+          [ -n "$VERCEL_PROJECT_ID" ] || missing="$missing VERCEL_FRONTEND_PROJECT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing in Settings > Secrets and variables > Actions:$missing"
+            exit 1
+          fi
       - run: npm install --global vercel@latest
 
       # vercel build runs `next build` with the env vars pulled from the project.
       - name: Deploy preview
         if: github.event_name == 'pull_request'
         run: |
-          vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
-          vercel build --token=${{ secrets.VERCEL_TOKEN }}
-          url=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }})
+          vercel pull --yes --environment=preview
+          vercel build
+          url=$(vercel deploy --prebuilt)
           echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Deploy production
         if: github.event_name != 'pull_request'
         run: |
-          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-          url=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          vercel pull --yes --environment=production
+          vercel build --prod
+          url=$(vercel deploy --prebuilt --prod)
           echo "Production: $url" >> "$GITHUB_STEP_SUMMARY"
