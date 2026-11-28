@@ -11,599 +11,295 @@ export interface IInvoiceData {
     totalAmount: number
 }
 
+// Same palette as the frontend (globals.css / Tailwind emerald + amber).
+const colors = {
+    ink: "#0B2B2C",
+    inkSoft: "#12403F",
+    emerald: "#059669",
+    emeraldLight: "#D1FAE5",
+    amber: "#FBBF24",
+    sand: "#FAF8F3",
+    text: "#0F172A",
+    muted: "#64748B",
+    subtle: "#94A3B8",
+    border: "#E2E8F0",
+    white: "#FFFFFF",
+}
+
+const formatMoney = (value: number) =>
+    `BDT ${value.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`
+
+const formatDate = (value: Date) =>
+    new Date(value).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+    })
+
 export const generatePdf = async (
     invoiceData: IInvoiceData
 ): Promise<Buffer> => {
     try {
-        const pdfBuffer = await new Promise<Buffer>((resolve, reject) => {
+        return await new Promise<Buffer>((resolve, reject) => {
             const doc = new PDFDocument({
                 size: "A4",
                 margin: 0,
+                info: {
+                    Title: `Invoice ${invoiceData.transactionId}`,
+                    Author: "Tour & Travel",
+                },
             })
 
             const chunks: Buffer[] = []
-
-            doc.on("data", (chunk: Buffer) => {
-                chunks.push(chunk)
-            })
-
-            doc.on("end", () => {
-                resolve(Buffer.concat(chunks))
-            })
-
+            doc.on("data", (chunk: Buffer) => chunks.push(chunk))
+            doc.on("end", () => resolve(Buffer.concat(chunks)))
             doc.on("error", reject)
-
-            /*
-             * ----------------------------------------
-             * COLORS
-             * ----------------------------------------
-             */
-            const colors = {
-                primary: "#527cd5",
-                primaryDark: "#3860e4",
-                secondary: "#7C3AED",
-                success: "#16A34A",
-                successLight: "#DCFCE7",
-                background: "#F8FAFC",
-                card: "#FFFFFF",
-                text: "#0F172A",
-                muted: "#64748B",
-                border: "#E2E8F0",
-                lightBlue: "#EFF6FF",
-                lightPurple: "#F5F3FF",
-                lightGray: "#F1F5F9",
-                white: "#FFFFFF",
-            }
 
             const pageWidth = doc.page.width
             const pageHeight = doc.page.height
-            const margin = 45
+            const margin = 50
             const contentWidth = pageWidth - margin * 2
+            const right = pageWidth - margin
+
+            const bookingDate = formatDate(invoiceData.bookingDate)
+            const guests = Math.max(1, invoiceData.guestCount)
+            const unitPrice = invoiceData.totalAmount / guests
+
+            const label = (text: string, x: number, y: number, options: PDFKit.Mixins.TextOptions = {}) =>
+                doc
+                    .font("Helvetica-Bold")
+                    .fontSize(7.5)
+                    .fillColor(colors.subtle)
+                    .text(text.toUpperCase(), x, y, { characterSpacing: 1, ...options })
+
+            const value = (text: string, x: number, y: number, options: PDFKit.Mixins.TextOptions = {}, size = 10.5) =>
+                doc
+                    .font("Helvetica-Bold")
+                    .fontSize(size)
+                    .fillColor(colors.text)
+                    .text(text, x, y, options)
 
             /*
-             * ----------------------------------------
-             * BACKGROUND
-             * ----------------------------------------
+             * HEADER BAND
              */
-            doc
-                .rect(0, 0, pageWidth, pageHeight)
-                .fill(colors.background)
+            const headerHeight = 150
+            doc.rect(0, 0, pageWidth, headerHeight).fill(colors.ink)
 
-            /*
-             * ----------------------------------------
-             * HEADER
-             * ----------------------------------------
-             */
+            // Soft decorative circles
+            doc.save()
+            doc.rect(0, 0, pageWidth, headerHeight).clip()
+            doc.circle(pageWidth - 40, -10, 120).fillOpacity(0.08).fill(colors.emerald)
+            doc.circle(pageWidth - 150, headerHeight + 10, 60).fillOpacity(0.06).fill(colors.amber)
+            doc.restore()
 
-            // Main header
-            doc
-                .roundedRect(
-                    margin,
-                    35,
-                    contentWidth,
-                    125,
-                    18
-                )
-                .fill(colors.primary)
+            // Amber accent stripe
+            doc.rect(0, headerHeight, pageWidth, 4).fill(colors.amber)
 
-            // Decorative purple shape
+            // Brand mark: tilted emerald tile with a small plane glyph
+            doc.save()
+            doc.rotate(-8, { origin: [margin + 17, 62] })
+            doc.roundedRect(margin, 45, 34, 34, 9).fill(colors.emerald)
+            doc.restore()
             doc
-                .circle(pageWidth - 35, 45, 80)
-                .fillOpacity(0.15)
+                .save()
+                .translate(margin + 9, 53)
+                .scale(0.7)
+                .path("M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z")
                 .fill(colors.white)
+                .restore()
 
-            doc
-                .circle(pageWidth - 80, 145, 55)
-                .fillOpacity(0.1)
-                .fill(colors.white)
-
-            doc.fillOpacity(1)
-
-            // Company / brand
             doc
                 .font("Helvetica-Bold")
-                .fontSize(12)
+                .fontSize(16)
                 .fillColor(colors.white)
-                .text("TOUR & TRAVEL", margin + 25, 58)
-
-            // Main title
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(27)
+                .text("Tour ", margin + 46, 48, { continued: true })
+                .fillColor(colors.amber)
+                .text("& ", { continued: true })
                 .fillColor(colors.white)
-                .text("BOOKING INVOICE", margin + 25, 78)
-
-            // Subtitle
+                .text("Travel")
             doc
                 .font("Helvetica")
-                .fontSize(10)
-                .fillColor("#DBEAFE")
-                .text(
-                    "Your journey starts here",
-                    margin + 27,
-                    112
-                )
+                .fontSize(8.5)
+                .fillColor("#A7F3D0")
+                .text("Guided tours across Bangladesh", margin + 46, 68)
 
-            // Invoice label
+            // Invoice title (right)
             doc
                 .font("Helvetica-Bold")
-                .fontSize(10)
-                .fillColor("#DBEAFE")
-                .text(
-                    "INVOICE",
-                    pageWidth - margin - 110,
-                    62,
-                    {
-                        width: 85,
-                        align: "right",
-                    }
-                )
-
-            // Booking date
-            const formattedDate = new Date(
-                invoiceData.bookingDate
-            ).toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-            })
+                .fontSize(30)
+                .fillColor(colors.white)
+                .text("INVOICE", margin, 42, { width: contentWidth, align: "right", characterSpacing: 2 })
 
             doc
                 .font("Helvetica")
                 .fontSize(9)
-                .fillColor(colors.white)
-                .text(
-                    formattedDate,
-                    pageWidth - margin - 110,
-                    80,
-                    {
-                        width: 85,
-                        align: "right",
-                    }
-                )
+                .fillColor("#CBD5E1")
+                .text(`Issued ${bookingDate}`, margin, 80, { width: contentWidth, align: "right" })
 
-            /*
-             * ----------------------------------------
-             * CUSTOMER + PAYMENT SECTION
-             * ----------------------------------------
-             */
-
-            let currentY = 185
-
-            const cardGap = 15
-            const cardWidth = (contentWidth - cardGap) / 2
-            const cardHeight = 112
-
-            /*
-             * CUSTOMER CARD
-             */
-
-            doc
-                .roundedRect(
-                    margin,
-                    currentY,
-                    cardWidth,
-                    cardHeight
-                )
-                .fill(colors.card)
-
-            doc
-                .roundedRect(
-                    margin,
-                    currentY,
-                    cardWidth,
-                    4
-                )
-                .fill(colors.primary)
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(12)
-                .fillColor(colors.text)
-                .text(
-                    "CUSTOMER INFORMATION",
-                    margin + 18,
-                    currentY + 18
-                )
-
-            doc
-                .font("Helvetica")
-                .fontSize(9)
-                .fillColor(colors.muted)
-                .text(
-                    "CUSTOMER NAME",
-                    margin + 18,
-                    currentY + 45
-                )
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(11)
-                .fillColor(colors.text)
-                .text(
-                    invoiceData.userName,
-                    margin + 18,
-                    currentY + 60
-                )
-
-            doc
-                .font("Helvetica")
-                .fontSize(9)
-                .fillColor(colors.muted)
-                .text(
-                    "BOOKING DATE",
-                    margin + 18,
-                    currentY + 82
-                )
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(10)
-                .fillColor(colors.text)
-                .text(
-                    formattedDate,
-                    margin + 18,
-                    currentY + 95
-                )
-
-            /*
-             * PAYMENT CARD
-             */
-
-            const paymentX = margin + cardWidth + cardGap
-
-            doc
-                .roundedRect(
-                    paymentX,
-                    currentY,
-                    cardWidth,
-                    cardHeight
-                )
-                .fill(colors.card)
-
-            doc
-                .roundedRect(
-                    paymentX,
-                    currentY,
-                    cardWidth,
-                    4
-                )
-                .fill(colors.secondary)
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(12)
-                .fillColor(colors.text)
-                .text(
-                    "PAYMENT INFORMATION",
-                    paymentX + 18,
-                    currentY + 18
-                )
-
-            doc
-                .font("Helvetica")
-                .fontSize(8)
-                .fillColor(colors.muted)
-                .text(
-                    "TRANSACTION ID",
-                    paymentX + 18,
-                    currentY + 45
-                )
-
+            // Paid pill
+            const pillWidth = 62
+            doc.roundedRect(right - pillWidth, 100, pillWidth, 20, 10).fill(colors.emerald)
             doc
                 .font("Helvetica-Bold")
                 .fontSize(8.5)
-                .fillColor(colors.text)
-                .text(
-                    invoiceData.transactionId,
-                    paymentX + 18,
-                    currentY + 59,
-                    {
-                        width: cardWidth - 36,
-                        ellipsis: true,
-                    }
-                )
-
-            doc
-                .font("Helvetica")
-                .fontSize(9)
-                .fillColor(colors.muted)
-                .text(
-                    "PAYMENT STATUS",
-                    paymentX + 18,
-                    currentY + 82
-                )
-
-            // PAID badge
-            doc
-                .roundedRect(
-                    paymentX + 18,
-                    currentY + 93,
-                    48,
-                    15,
-                    7
-                )
-                .fill(colors.successLight)
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(8)
-                .fillColor(colors.success)
-                .text(
-                    "PAID",
-                    paymentX + 18,
-                    currentY + 97,
-                    {
-                        width: 48,
-                        align: "center",
-                    }
-                )
-
-            /*
-             * ----------------------------------------
-             * BOOKING DETAILS
-             * ----------------------------------------
-             */
-
-            currentY += cardHeight + 25
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(14)
-                .fillColor(colors.text)
-                .text(
-                    "BOOKING DETAILS",
-                    margin,
-                    currentY
-                )
-
-            doc
-                .font("Helvetica")
-                .fontSize(9)
-                .fillColor(colors.muted)
-                .text(
-                    "Your booking summary",
-                    margin,
-                    currentY + 19
-                )
-
-            currentY += 43
-
-            /*
-             * BOOKING TABLE
-             */
-
-            const tableHeight = 115
-
-            doc
-                .roundedRect(
-                    margin,
-                    currentY,
-                    contentWidth,
-                    tableHeight,
-                    12
-                )
-                .fill(colors.card)
-
-            // Table header
-            doc
-                .roundedRect(
-                    margin,
-                    currentY,
-                    contentWidth,
-                    35,
-                    12
-                )
-                .fill(colors.lightBlue)
-
-            // Cover bottom rounded corners of header
-            doc
-                .rect(
-                    margin,
-                    currentY + 20,
-                    contentWidth,
-                    15
-                )
-                .fill(colors.lightBlue)
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(9)
-                .fillColor(colors.primary)
-                .text(
-                    "TOUR",
-                    margin + 18,
-                    currentY + 13
-                )
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(9)
-                .fillColor(colors.primary)
-                .text(
-                    "GUESTS",
-                    margin + contentWidth - 110,
-                    currentY + 13,
-                    {
-                        width: 90,
-                        align: "right",
-                    }
-                )
-
-            // Tour title
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(12)
-                .fillColor(colors.text)
-                .text(
-                    invoiceData.tourTitle,
-                    margin + 18,
-                    currentY + 58,
-                    {
-                        width: contentWidth - 150,
-                    }
-                )
-
-            // Guest count
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(13)
-                .fillColor(colors.primary)
-                .text(
-                    `${invoiceData.guestCount}`,
-                    margin + contentWidth - 110,
-                    currentY + 57,
-                    {
-                        width: 90,
-                        align: "right",
-                    }
-                )
-
-            doc
-                .font("Helvetica")
-                .fontSize(9)
-                .fillColor(colors.muted)
-                .text(
-                    invoiceData.guestCount === 1
-                        ? "Guest"
-                        : "Guests",
-                    margin + contentWidth - 110,
-                    currentY + 76,
-                    {
-                        width: 90,
-                        align: "right",
-                    }
-                )
-
-            /*
-             * ----------------------------------------
-             * TOTAL SECTION
-             * ----------------------------------------
-             */
-
-            currentY += tableHeight + 25
-
-            const totalHeight = 90
-
-            doc
-                .roundedRect(
-                    margin,
-                    currentY,
-                    contentWidth,
-                    totalHeight,
-                    14
-                )
-                .fill(colors.primaryDark)
-
-            doc
-                .font("Helvetica")
-                .fontSize(10)
-                .fillColor("#BFDBFE")
-                .text(
-                    "TOTAL AMOUNT PAID",
-                    margin + 25,
-                    currentY + 22
-                )
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(25)
                 .fillColor(colors.white)
-                .text(
-                    `BDT ${invoiceData.totalAmount.toFixed(2)}`,
-                    margin + 25,
-                    currentY + 40
-                )
-
-            // Payment confirmed
-            doc
-                .roundedRect(
-                    pageWidth - margin - 125,
-                    currentY + 27,
-                    100,
-                    32,
-                    16
-                )
-                .fill(colors.success)
-
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(9)
-                .fillColor(colors.white)
-                .text(
-                    "PAYMENT PAID",
-                    pageWidth - margin - 125,
-                    currentY + 38,
-                    {
-                        width: 100,
-                        align: "center",
-                        
-                    }
-                )
+                .text("PAID", right - pillWidth, 106, { width: pillWidth, align: "center", characterSpacing: 1.5 })
 
             /*
-             * ----------------------------------------
-             * FOOTER
-             * ----------------------------------------
+             * BILLED TO / INVOICE DETAILS
              */
+            let y = headerHeight + 40
+            const colWidth = (contentWidth - 30) / 2
+            const col2 = margin + colWidth + 30
 
-            const footerY = pageHeight - 100
-
+            label("Billed to", margin, y)
+            value(invoiceData.userName, margin, y + 15, { width: colWidth }, 13)
             doc
-                .moveTo(margin, footerY)
-                .lineTo(
-                    pageWidth - margin,
-                    footerY
-                )
-                .lineWidth(1)
-                .strokeColor(colors.border)
-                .stroke()
+                .font("Helvetica")
+                .fontSize(9)
+                .fillColor(colors.muted)
+                .text("Thank you for travelling with us.", margin, doc.y + 4, { width: colWidth })
+            const leftBottom = doc.y
 
-            doc
-                .font("Helvetica-Bold")
-                .fontSize(11)
-                .fillColor(colors.primary)
-                .text(
-                    "Thank you for booking with us!",
-                    margin,
-                    footerY + 18,
-                    {
-                        width: contentWidth,
-                        align: "center",
-                    }
-                )
+            label("Transaction ID", col2, y)
+            value(invoiceData.transactionId, col2, y + 15, { width: colWidth }, 9.5)
+            label("Booking date", col2, doc.y + 12)
+            value(bookingDate, col2, doc.y + 4, { width: colWidth })
+            label("Payment method", col2, doc.y + 12)
+            value("SSLCommerz", col2, doc.y + 4, { width: colWidth })
 
+            y = Math.max(leftBottom, doc.y) + 35
+
+            /*
+             * LINE ITEMS TABLE
+             */
+            const amountCol = { x: right - 16 - 110, w: 110 }
+            const unitCol = { x: amountCol.x - 120, w: 110 }
+            const qtyCol = { x: unitCol.x - 60, w: 50 }
+            const cols = {
+                desc: { x: margin + 16, w: qtyCol.x - margin - 16 - 12 },
+                qty: qtyCol,
+                unit: unitCol,
+                amount: amountCol,
+            }
+
+            doc.roundedRect(margin, y, contentWidth, 30, 8).fill(colors.sand)
+            const headY = y + 11
+            label("Description", cols.desc.x, headY)
+            label("Guests", cols.qty.x, headY, { width: cols.qty.w, align: "center" })
+            label("Price / person", cols.unit.x, headY, { width: cols.unit.w, align: "right" })
+            label("Amount", cols.amount.x, headY, { width: cols.amount.w, align: "right" })
+
+            y += 46
+            doc.font("Helvetica-Bold").fontSize(11)
+            const titleHeight = doc.heightOfString(invoiceData.tourTitle, { width: cols.desc.w })
+            value(invoiceData.tourTitle, cols.desc.x, y, { width: cols.desc.w }, 11)
             doc
                 .font("Helvetica")
                 .fontSize(8.5)
                 .fillColor(colors.muted)
-                .text(
-                    "We hope you have an amazing journey.",
-                    margin,
-                    footerY + 37,
-                    {
-                        width: contentWidth,
-                        align: "center",
-                    }
-                )
+                .text("Guided tour package", cols.desc.x, y + titleHeight + 3, { width: cols.desc.w })
 
+            doc.font("Helvetica").fontSize(10.5).fillColor(colors.text)
+            doc.text(`${guests}`, cols.qty.x, y, { width: cols.qty.w, align: "center" })
+            doc.text(formatMoney(unitPrice), cols.unit.x, y, { width: cols.unit.w, align: "right" })
+            value(formatMoney(invoiceData.totalAmount), cols.amount.x, y, { width: cols.amount.w, align: "right" })
+
+            y = Math.max(doc.y, y + titleHeight + 16) + 18
+            doc.moveTo(margin, y).lineTo(right, y).lineWidth(0.8).strokeColor(colors.border).stroke()
+
+            /*
+             * TOTALS
+             */
+            y += 18
+            const totalsX = right - 230
+            const totalsW = 230
+
+            const totalsRow = (name: string, amount: string) => {
+                doc.font("Helvetica").fontSize(9.5).fillColor(colors.muted).text(name, totalsX, y)
+                doc.font("Helvetica").fontSize(9.5).fillColor(colors.text).text(amount, totalsX, y, { width: totalsW, align: "right" })
+                y += 20
+            }
+            totalsRow("Subtotal", formatMoney(invoiceData.totalAmount))
+            totalsRow("Taxes & fees", formatMoney(0))
+
+            y += 6
+            doc.roundedRect(totalsX - 14, y, totalsW + 14, 52, 10).fill(colors.ink)
+            doc.rect(totalsX - 14, y + 10, 4, 32).fill(colors.amber)
             doc
+                .font("Helvetica-Bold")
                 .fontSize(7.5)
-                .fillColor("#94A3B8")
+                .fillColor("#A7F3D0")
+                .text("TOTAL PAID", totalsX + 4, y + 13, { characterSpacing: 1 })
+            doc
+                .font("Helvetica-Bold")
+                .fontSize(17)
+                .fillColor(colors.white)
+                .text(formatMoney(invoiceData.totalAmount), totalsX, y + 18, { width: totalsW - 14, align: "right" })
+
+            // "PAID" stamp on the left of the totals block
+            const stampX = margin + 70
+            const stampY = y - 10
+            doc.save()
+            doc.rotate(-12, { origin: [stampX, stampY] })
+            doc.roundedRect(stampX - 58, stampY - 22, 116, 44, 8).lineWidth(2).strokeOpacity(0.55).strokeColor(colors.emerald).stroke()
+            doc
+                .font("Helvetica-Bold")
+                .fontSize(22)
+                .fillOpacity(0.55)
+                .fillColor(colors.emerald)
+                .text("PAID", stampX - 58, stampY - 11, { width: 116, align: "center", characterSpacing: 4 })
+            doc.restore()
+
+            /*
+             * NOTE
+             */
+            y += 90
+            doc.roundedRect(margin, y, contentWidth, 58, 10).fill(colors.emeraldLight)
+            doc
+                .font("Helvetica-Bold")
+                .fontSize(10)
+                .fillColor("#065F46")
+                .text("Your booking is confirmed", margin + 18, y + 14)
+            doc
+                .font("Helvetica")
+                .fontSize(8.5)
+                .fillColor("#047857")
+                .text(
+                    "Please keep this invoice and show it to your tour guide on the day of departure. Your transaction ID is your booking reference.",
+                    margin + 18,
+                    y + 29,
+                    { width: contentWidth - 36 }
+                )
+
+            /*
+             * FOOTER
+             */
+            const footerY = pageHeight - 80
+            doc.moveTo(margin, footerY).lineTo(right, footerY).lineWidth(0.8).strokeColor(colors.border).stroke()
+            doc
+                .font("Helvetica-Bold")
+                .fontSize(10)
+                .fillColor(colors.ink)
+                .text("Thank you for booking with us!", margin, footerY + 16, { width: contentWidth, align: "center" })
+            doc
+                .font("Helvetica")
+                .fontSize(7.5)
+                .fillColor(colors.subtle)
                 .text(
                     "This is a computer-generated invoice and does not require a signature.",
                     margin,
-                    footerY + 58,
-                    {
-                        width: contentWidth,
-                        align: "center",
-                    }
+                    footerY + 33,
+                    { width: contentWidth, align: "center" }
                 )
+            doc.rect(0, pageHeight - 8, pageWidth, 8).fill(colors.ink)
+            doc.rect(0, pageHeight - 8, pageWidth * 0.3, 8).fill(colors.emerald)
 
             doc.end()
         })
-
-        return pdfBuffer
     } catch (error: unknown) {
         console.error("PDF Creation Error:", error)
 
