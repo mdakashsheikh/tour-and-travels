@@ -12,6 +12,7 @@ import { ITour } from '../tour/tour.interface';
 import { IUser } from '../user/user.interface';
 import { sendEmail } from '../../utils/sendEmail';
 import { uploadBufferToCloudinary } from '../../config/cloudinary.config';
+import { QueryBuilder } from '../../utils/QueryBuilder';
 
 const initPayment = async(bookingId: string) => {
     const payment = await Payment.findOne({ booking: bookingId })
@@ -272,7 +273,30 @@ const getInvoiceDownloadUrl = async(paymentId: string) => {
     return payment.invoiceUrl
 }
 
+const getAllPayments = async (query: Record<string, string>) => {
+    const queryBuilder = new QueryBuilder(
+        Payment.find()
+            .select("-paymentGatewayData")
+            .populate({
+                path: "booking",
+                select: "status guestCount user tour",
+                populate: [
+                    { path: "user", select: "name email" },
+                    { path: "tour", select: "title slug" },
+                ],
+            }),
+        query
+    )
+
+    const payments = queryBuilder.filter().sort().paginate()
+
+    const [data, meta] = await Promise.all([payments.build(), queryBuilder.getMeta()])
+
+    return { data, meta }
+}
+
 export const PaymentService = {
+    getAllPayments,
     initPayment,
     successPayment,
     failPayment,

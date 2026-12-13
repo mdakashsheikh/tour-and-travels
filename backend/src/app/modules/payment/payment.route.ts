@@ -5,6 +5,7 @@ import { Role } from "../user/user.interface"
 
 const router = express.Router()
 
+router.get("/", checkAuth(Role.ADMIN, Role.SUPER_ADMIN), PaymentController.getAllPayments)
 router.post("/init-payment/:bookingId", PaymentController.initPayment)
 router.post("/success", PaymentController.successPayment)
 router.post("/fail", PaymentController.failPayment)

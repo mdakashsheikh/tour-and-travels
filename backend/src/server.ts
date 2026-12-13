@@ -49,7 +49,8 @@ export default handler
 
 if (!process.env.VERCEL) {
     (async () => {
-        await connectRedis()
+        // Redis is only needed for OTP; don't block startup on it (same as the Vercel path).
+        connectRedis().catch((err) => console.log('Redis connection failed', err))
         await startServer()
         await seedSuperAdmin()
     })();

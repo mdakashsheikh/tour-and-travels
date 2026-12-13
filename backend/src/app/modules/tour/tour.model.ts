@@ -68,10 +68,11 @@ tourSchema.pre("findOneAndUpdate", async function () {
   if (tour.title) {
     const baseSlug = tour.title.toLowerCase().split(" ").join("-");
     let slug = `${baseSlug}`;
+    const selfId = this.getQuery()._id;
 
     let counter = 0;
-    while (await Tour.exists({ slug })) {
-      slug = `${slug}-${counter++}`;
+    while (await Tour.exists({ slug, _id: { $ne: selfId } })) {
+      slug = `${baseSlug}-${counter++}`;
     }
 
     tour.slug = slug;

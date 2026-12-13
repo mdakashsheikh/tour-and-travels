@@ -6,11 +6,12 @@ import { Tour } from "../tour/tour.model";
 import { IsActive } from "../user/user.interface";
 import { User } from "../user/user.model";
 
-const now = new Date();
-const sevenDaysAgo = new Date(now).setDate(now.getDate() - 7);
-const thirtyDaysAgo = new Date(now).setDate(now.getDate() - 30);
+// Computed per request: module-level dates go stale on long-lived server instances.
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
 const getUserStats = async () => {
+    const sevenDaysAgo = daysAgo(7)
+    const thirtyDaysAgo = daysAgo(30)
     const totalUsersPromise = User.countDocuments()
 
     const totalActiveUsersPromise = User.countDocuments({ isActive: IsActive.ACTIVE })
@@ -186,6 +187,8 @@ const getTourStats = async () => {
 }
 
 const getBookingStats = async () => {
+    const sevenDaysAgo = daysAgo(7)
+    const thirtyDaysAgo = daysAgo(30)
     const totalBookingPromise = Booking.countDocuments()
 
     const totalBookingByStatusPromise = Booking.aggregate([
@@ -271,11 +274,10 @@ const getBookingStats = async () => {
         avgGuestCountPerBookingPromise,
         bookingsLast7DaysPromise,
         bookingsLast30DaysPromise,
-        totalBookingByStatusPromise,
         totalBookingByUniqueUsersPromise
     ])
 
-    return { totalBooking, totalBookingByStatus, bookingsPerTour, avgGuestCountPerBooking: avgGuestCountPerBooking[0].avgGuestCount, bookingsLast7Days, bookingsLast30Days, totalBookingByUniqueUsers }
+    return { totalBooking, totalBookingByStatus, bookingsPerTour, avgGuestCountPerBooking: avgGuestCountPerBooking[0]?.avgGuestCount ?? 0, bookingsLast7Days, bookingsLast30Days, totalBookingByUniqueUsers }
 }
 
 const getPaymentStats = async () => {

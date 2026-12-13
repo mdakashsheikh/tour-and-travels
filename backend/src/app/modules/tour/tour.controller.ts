@@ -39,9 +39,11 @@ const getAllTours = catchAsync(async(req: Request, res: Response, next: NextFunc
 const updateTour = catchAsync(async(req: Request, res: Response, next: NextFunction) => {
     const id = req.params.id;
     
+    const files = (req.files as Express.Multer.File[] | undefined) ?? []
     const payload: ITour = {
         ...req.body,
-        images: (req.files as Express.Multer.File[]).map(file => file.path)
+        // Only touch images when new files were uploaded; otherwise keep the existing ones.
+        ...(files.length > 0 && { images: files.map(file => file.path) })
     }
     const result = await TourService.updateTour(id as string, payload)
     

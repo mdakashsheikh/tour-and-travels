@@ -10,6 +10,7 @@ import { Tour } from "../tour/tour.model";
 import { SSLService } from "../sslCommerz/sslCommerz.service";
 import { ISSLCommerz } from "../sslCommerz/sslCommerz.interface";
 import { getTransactionId } from "../../utils/getTransactionId";
+import { QueryBuilder } from "../../utils/QueryBuilder";
 
 const createBooking = async(payload: Partial<IBooking>, userId: string) => {
     const transactionId = getTransactionId()
@@ -99,14 +100,30 @@ const getBookingById = async() => {
     return {}
 }
 
-const updateBookingStatus = async() => {
-    
-    return {}
+const updateBookingStatus = async(id: string, status: BOOKING_STATUS) => {
+    const booking = await Booking.findByIdAndUpdate(id, { status }, { returnDocument: "after", runValidators: true })
+
+    if (!booking) {
+        throw new AppError(httpStatus.NOT_FOUND, "Booking not found")
+    }
+
+    return booking
 }
 
-const getAllBookings = async() => {
-    
-    return {}
+const getAllBookings = async(query: Record<string, string>) => {
+    const queryBuilder = new QueryBuilder(
+        Booking.find()
+            .populate("user", "name email phone")
+            .populate("tour", "title slug costFrom")
+            .populate("payment", "status amount transactionId invoiceUrl"),
+        query
+    )
+
+    const bookings = queryBuilder.filter().sort().paginate()
+
+    const [data, meta] = await Promise.all([bookings.build(), queryBuilder.getMeta()])
+
+    return { data, meta }
 }
 
 export const BookingService = {

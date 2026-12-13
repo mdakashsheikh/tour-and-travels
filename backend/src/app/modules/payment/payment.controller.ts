@@ -67,7 +67,19 @@ const validatePayment = catchAsync(async(req: Request, res: Response) => {
     })
 })
 
+const getAllPayments = catchAsync(async(req: Request, res: Response) => {
+    const result = await PaymentService.getAllPayments(req.query as Record<string, string>)
+    sendResponse(res, {
+        statusCode: 200,
+        success: true,
+        message: "Payments retrieved successfully",
+        data: result.data,
+        meta: result.meta
+    })
+})
+
 export const PaymentController = {
+    getAllPayments,
     initPayment,
     successPayment,
     failPayment,

@@ -100,6 +100,10 @@ const deleteTourType = async(id: string) => {
     if(!existingTourType) {
         throw new Error("Tour type not found!")
     }
+
+    if (await Tour.exists({ tourType: id })) {
+        throw new Error("This tour type is used by tours. Change or delete those tours first.")
+    }
     
     return await TourType.findByIdAndDelete(id)
 }

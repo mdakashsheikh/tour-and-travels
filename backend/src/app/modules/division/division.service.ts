@@ -1,6 +1,7 @@
 import { deleteImageFromCloudinary } from "../../config/cloudinary.config";
 import { IDivision } from "./division.interface";
 import { Division } from "./division.model";
+import { Tour } from "../tour/tour.model";
 
 
 const createDivision = async(payload: IDivision) => {
@@ -62,6 +63,9 @@ const updateDivision = async(id: string, payload: Partial<IDivision>) => {
 }
 
 const deleteDivision = async(id: string) => {
+    if (await Tour.exists({ division: id })) {
+        throw new Error("This division has tours. Move or delete those tours first.")
+    }
     await Division.findByIdAndDelete(id)
     
     return null

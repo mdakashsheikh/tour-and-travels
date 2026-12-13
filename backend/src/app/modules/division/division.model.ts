@@ -32,10 +32,11 @@ divisionSchema.pre("findOneAndUpdate", async function () {
     if(division.name ) {
         const baseSlug = division.name.toLowerCase().split(" ").join("-")
         let slug = `${baseSlug}-division`
+        const selfId = this.getQuery()._id
         
         let counter = 0;
-        while(await Division.exists({ slug })) {
-            slug = `${slug}-${counter++}`
+        while(await Division.exists({ slug, _id: { $ne: selfId } })) {
+            slug = `${baseSlug}-division-${counter++}`
         }
         
         division.slug = slug

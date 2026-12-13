@@ -63,9 +63,9 @@ const updateUser = async (userId: string, payload: Partial<IUser>, decodedToken:
             throw new AppError(httpStatus.FORBIDDEN, "You are not authorized");
         }
 
-        // if (payload.role === Role.SUPER_ADMIN && decodedToken.role === Role.ADMIN) {
-        //     throw new AppError(httpStatus.FORBIDDEN, "You are not authorized");
-        // }
+        if (payload.role === Role.SUPER_ADMIN && decodedToken.role === Role.ADMIN) {
+            throw new AppError(httpStatus.FORBIDDEN, "Only a super admin can grant the super admin role");
+        }
     }
 
     if (payload.isActive || payload.isDeleted || payload.isVerified) {
@@ -81,7 +81,7 @@ const updateUser = async (userId: string, payload: Partial<IUser>, decodedToken:
 
 const getAllUsers = async (query: Record<string, string>) => {
 
-    const queryBuilder = new QueryBuilder(User.find(), query)
+    const queryBuilder = new QueryBuilder(User.find().select("-password"), query)
     const usersData = queryBuilder
         .filter()
         .search(userSearchableFields)

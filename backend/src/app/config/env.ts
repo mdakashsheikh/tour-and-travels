@@ -46,8 +46,9 @@ interface EnvConfig {
     REDIS: {
         REDIS_HOST: string,
         REDIS_PORT: string,
-        REDIS_USERNAME: string,
-        REDIS_PASSWORD: string
+        // Optional: a local Redis usually has no auth.
+        REDIS_USERNAME?: string,
+        REDIS_PASSWORD?: string
     }
 }
 
@@ -86,8 +87,6 @@ const loadEnvVariables = (): EnvConfig => {
         'SMTP_FROM',
         'REDIS_HOST',
         'REDIS_PORT',
-        'REDIS_USERNAME',
-        'REDIS_PASSWORD',
         'SSL_IPN_URL',
     ]
 
@@ -141,8 +140,8 @@ const loadEnvVariables = (): EnvConfig => {
         REDIS: {
             REDIS_HOST: process.env.REDIS_HOST as string,
             REDIS_PORT: process.env.REDIS_PORT as string,
-            REDIS_USERNAME: process.env.REDIS_USERNAME as string,
-            REDIS_PASSWORD: process.env.REDIS_PASSWORD as string
+            REDIS_USERNAME: process.env.REDIS_USERNAME || undefined,
+            REDIS_PASSWORD: process.env.REDIS_PASSWORD || undefined
         }
     }
 }
