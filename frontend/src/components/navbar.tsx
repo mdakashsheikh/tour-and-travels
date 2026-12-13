@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Menu, Plane, X } from "lucide-react";
+import { LayoutDashboard, LogOut, Menu, Plane, X } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { Button, ButtonLink, Container } from "@/components/ui";
+import { isAdminRole } from "@/lib/types";
 
 const links = [
   { href: "/", label: "Home" },
@@ -28,6 +29,11 @@ export function Navbar() {
     <div className="h-10 w-32 animate-pulse rounded-full bg-slate-100" />
   ) : user ? (
     <div className="flex items-center gap-2">
+      {isAdminRole(user.role) && (
+        <ButtonLink href="/dashboard" variant="ghost" onClick={() => setOpen(false)} className="!px-3">
+          <LayoutDashboard className="size-4" /> Dashboard
+        </ButtonLink>
+      )}
       <Link
         href="/profile"
         onClick={() => setOpen(false)}

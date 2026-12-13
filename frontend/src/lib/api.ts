@@ -27,7 +27,9 @@ interface RequestOptions {
 
 async function rawRequest<T>(path: string, { method = "GET", body, token }: RequestOptions) {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData (file uploads) sets its own multipart Content-Type with the boundary.
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
   const auth = token ?? accessToken;
   // The backend expects the raw JWT in the Authorization header (no "Bearer").
   if (auth) headers.Authorization = auth;
@@ -35,7 +37,7 @@ async function rawRequest<T>(path: string, { method = "GET", body, token }: Requ
   const res = await fetch(`/api/v1${path}`, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
     credentials: "include",
   });
   const json = await res.json().catch(() => ({}));
