@@ -7,6 +7,7 @@ import { BookingRoutes } from "../modules/booking/booking.route"
 import { PaymentRoutes } from "../modules/payment/payment.route"
 import { OtpRoutes } from "../modules/otp/otp.route"
 import { StatsRoutes } from "../modules/stats/stats.route"
+import { ChatRoutes } from "../modules/chat/chat.route"
 
 export const router = Router()
 
@@ -42,6 +43,10 @@ const moduleRoutes = [
     {
         path: "/stats",
         router: StatsRoutes
+    },
+    {
+        path: "/chat",
+        router: ChatRoutes
     },
 ]
 
