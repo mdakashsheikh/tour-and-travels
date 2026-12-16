@@ -44,9 +44,20 @@ const getTourStats = catchAsync(async (req: Request, res: Response) => {
     });
 });
 
+const getMonthlyTrend = catchAsync(async (req: Request, res: Response) => {
+    const stats = await StatsService.getMonthlyTrend();
+    sendResponse(res, {
+        statusCode: 200,
+        success: true,
+        message: "Monthly trend fetched successfully",
+        data: stats,
+    });
+});
+
 export const StatsController = {
     getBookingStats,
     getPaymentStats,
     getUserStats,
     getTourStats,
+    getMonthlyTrend,
 };

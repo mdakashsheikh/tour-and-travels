@@ -26,4 +26,10 @@ router.get(
     StatsController.getTourStats
 );
 
+router.get(
+    "/trend",
+    checkAuth(Role.ADMIN, Role.SUPER_ADMIN),
+    StatsController.getMonthlyTrend
+);
+
 export const StatsRoutes = router;
