@@ -31,20 +31,31 @@ async function TourDetails({ params }: { params: Promise<{ slug: string }> }) {
   const division = divisions.find((d) => d._id === tour.division)?.name;
   const tourType = tourTypes.find((t) => t._id === tour.tourType)?.name;
 
+  // Dates and route always show, so customers can see when details are still pending.
   const facts = [
     tour.location && { icon: MapPin, label: "Location", value: tour.location },
-    tour.startDate && {
+    {
       icon: CalendarDays,
       label: "Dates",
-      value: tour.endDate ? `${formatDate(tour.startDate)} to ${formatDate(tour.endDate)}` : formatDate(tour.startDate),
+      value: tour.startDate
+        ? tour.endDate
+          ? `${formatDate(tour.startDate)} to ${formatDate(tour.endDate)}`
+          : formatDate(tour.startDate)
+        : "To be announced",
+      pending: !tour.startDate,
     },
-    (tour.departureLocation || tour.arrivalLocation) && {
+    {
       icon: Navigation,
       label: "Route",
-      value: [tour.departureLocation, tour.arrivalLocation].filter(Boolean).join(" to "),
+      value: tour.departureLocation?.trim()
+        ? [tour.departureLocation, tour.arrivalLocation].filter((v) => v?.trim()).join(" to ")
+        : "Departure point to be announced",
+      pending: !tour.departureLocation?.trim(),
     },
     tour.maxGuest && { icon: Users, label: "Group size", value: `Up to ${tour.maxGuest} guests` },
-  ].filter(Boolean) as { icon: typeof MapPin; label: string; value: string }[];
+  ].filter(Boolean) as { icon: typeof MapPin; label: string; value: string; pending?: boolean }[];
+
+  const hasFacilities = !!(tour.included?.length || tour.excluded?.length || tour.amenities?.length);
 
   return (
     <div className="animate-fade-up">
@@ -62,21 +73,19 @@ async function TourDetails({ params }: { params: Promise<{ slug: string }> }) {
         <div className="min-w-0">
           <TourGallery images={tour.images ?? []} title={tour.title} />
 
-          {facts.length > 0 && (
-            <dl className="mt-8 grid gap-3 sm:grid-cols-2">
-              {facts.map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex items-center gap-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
-                    <Icon className="size-5" />
-                  </span>
-                  <div>
-                    <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
-                    <dd className="text-sm font-bold text-ink">{value}</dd>
-                  </div>
+          <dl className="mt-8 grid gap-3 sm:grid-cols-2">
+            {facts.map(({ icon: Icon, label, value, pending }) => (
+              <div key={label} className="flex items-center gap-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200/80">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+                  <Icon className="size-5" />
+                </span>
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</dt>
+                  <dd className={`text-sm font-bold ${pending ? "text-slate-400" : "text-ink"}`}>{value}</dd>
                 </div>
-              ))}
-            </dl>
-          )}
+              </div>
+            ))}
+          </dl>
 
           {tour.description && (
             <section className="mt-12">
@@ -101,11 +110,20 @@ async function TourDetails({ params }: { params: Promise<{ slug: string }> }) {
             </section>
           )}
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2">
-            <List title="Included" items={tour.included} tone="good" />
-            <List title="Not included" items={tour.excluded} tone="bad" />
-            <List title="Amenities" items={tour.amenities} tone="good" />
-          </div>
+          {hasFacilities ? (
+            <div className="mt-12 grid gap-6 sm:grid-cols-2">
+              <List title="Included" items={tour.included} tone="good" />
+              <List title="Not included" items={tour.excluded} tone="bad" />
+              <List title="Amenities" items={tour.amenities} tone="good" />
+            </div>
+          ) : (
+            <section className="mt-12 rounded-3xl border border-dashed border-slate-300 bg-white p-6">
+              <h2 className="text-lg font-bold text-ink">Facilities</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                What&apos;s included in this tour will be announced soon. Ask our travel assistant or contact us for details.
+              </p>
+            </section>
+          )}
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">

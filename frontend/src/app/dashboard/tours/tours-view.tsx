@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ExternalLink, ImagePlus, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, ImagePlus, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { api, errorMessage } from "@/lib/api";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { Division, Tour, TourType } from "@/lib/types";
@@ -28,6 +28,15 @@ import {
 } from "@/components/admin/admin-ui";
 
 const PAGE_SIZE = 10;
+
+/** Details customers need before booking. The form requires them; older tours may still lack some. */
+function missingDetails(t: Tour) {
+  const missing: string[] = [];
+  if (!t.startDate || !t.endDate) missing.push("dates");
+  if (!t.departureLocation?.trim()) missing.push("departure");
+  if (!t.included?.length && !t.amenities?.length) missing.push("facilities");
+  return missing;
+}
 
 export function ToursView() {
   const [page, setPage] = useState(1);
@@ -123,6 +132,14 @@ export function ToursView() {
                     <div className="min-w-0">
                       <p className="max-w-64 truncate font-semibold text-slate-900">{t.title}</p>
                       <p className="max-w-64 truncate text-xs text-slate-500">{t.location || "No location"}</p>
+                      {missingDetails(t).length > 0 && (
+                        <p
+                          className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20"
+                          title="Edit this tour to add the missing details"
+                        >
+                          <AlertTriangle className="size-3" /> Missing {missingDetails(t).join(", ")}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </Td>
@@ -181,9 +198,9 @@ export function ToursView() {
 // ---------- Form ----------
 
 const listFields = [
-  { key: "included", label: "Included", hint: "One item per line, e.g. Hotel stay" },
+  { key: "included", label: "Included *", hint: "One item per line, e.g. Hotel stay. Fill this or Amenities." },
   { key: "excluded", label: "Not included", hint: "One item per line" },
-  { key: "amenities", label: "Amenities", hint: "One item per line" },
+  { key: "amenities", label: "Amenities *", hint: "One item per line, e.g. AC bus, Wi-Fi. Fill this or Included." },
   { key: "tourPlan", label: "Tour plan", hint: "One step per line, e.g. Day 1: Arrive in Sylhet" },
 ] as const;
 
@@ -242,7 +259,11 @@ function TourForm({
     if (!title) return setError("Title is required.");
     if (!form.division) return setError("Choose a destination.");
     if (!form.tourType) return setError("Choose a tour type.");
-    if (form.startDate && form.endDate && form.endDate < form.startDate) return setError("End date must be after the start date.");
+    if (!form.startDate || !form.endDate) return setError("Add the start and end dates.");
+    if (form.endDate < form.startDate) return setError("End date must be after the start date.");
+    if (!form.departureLocation.trim()) return setError("Add where the tour departs from.");
+    const hasLine = (text: string) => text.split("\n").some((line) => line.trim());
+    if (!hasLine(lists.included) && !hasLine(lists.amenities)) return setError("Add at least one item under Included or Amenities.");
 
     const numbers: Record<string, number> = {};
     for (const key of ["costFrom", "maxGuest", "minAge"] as const) {
@@ -262,8 +283,8 @@ function TourForm({
       arrivalLocation: form.arrivalLocation.trim(),
       ...numbers,
     };
-    if (form.startDate) data.startDate = form.startDate;
-    if (form.endDate) data.endDate = form.endDate;
+    data.startDate = form.startDate;
+    data.endDate = form.endDate;
     for (const { key } of listFields) {
       data[key] = lists[key].split("\n").map((s) => s.trim()).filter(Boolean);
     }
@@ -324,14 +345,14 @@ function TourForm({
         <Field label="Price from (৳ per guest)" htmlFor="costFrom">
           <Input id="costFrom" type="number" min={0} value={form.costFrom} onChange={set("costFrom")} />
         </Field>
-        <Field label="Start date" htmlFor="startDate">
-          <Input id="startDate" type="date" value={form.startDate} onChange={set("startDate")} />
+        <Field label="Start date *" htmlFor="startDate">
+          <Input id="startDate" type="date" value={form.startDate} onChange={set("startDate")} required />
         </Field>
-        <Field label="End date" htmlFor="endDate">
-          <Input id="endDate" type="date" value={form.endDate} onChange={set("endDate")} />
+        <Field label="End date *" htmlFor="endDate">
+          <Input id="endDate" type="date" value={form.endDate} min={form.startDate || undefined} onChange={set("endDate")} required />
         </Field>
-        <Field label="Departure from" htmlFor="departureLocation">
-          <Input id="departureLocation" value={form.departureLocation} onChange={set("departureLocation")} />
+        <Field label="Departure from *" htmlFor="departureLocation" hint="e.g. Dhaka, Sayedabad bus stand">
+          <Input id="departureLocation" value={form.departureLocation} onChange={set("departureLocation")} required />
         </Field>
         <Field label="Arrival at" htmlFor="arrivalLocation">
           <Input id="arrivalLocation" value={form.arrivalLocation} onChange={set("arrivalLocation")} />
