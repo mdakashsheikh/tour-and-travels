@@ -341,6 +341,49 @@ const getPaymentStats = async () => {
 }
 
 
+const TREND_MONTHS = 12;
+const TREND_TIMEZONE = "Asia/Dhaka";
+
+// Bookings, paid revenue and new users per month for the last 12 months (oldest first).
+// Months with no activity are included with zeros so charts show a continuous line.
+const getMonthlyTrend = async () => {
+    const now = new Date();
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (TREND_MONTHS - 1), 1));
+    const monthKey = { $dateToString: { format: "%Y-%m", date: "$createdAt", timezone: TREND_TIMEZONE } };
+
+    const [bookings, revenue, users] = await Promise.all([
+        Booking.aggregate([
+            { $match: { createdAt: { $gte: start } } },
+            { $group: { _id: monthKey, count: { $sum: 1 } } },
+        ]),
+        Payment.aggregate([
+            { $match: { createdAt: { $gte: start }, status: PAYMENT_STATUS.PAID } },
+            { $group: { _id: monthKey, total: { $sum: "$amount" } } },
+        ]),
+        User.aggregate([
+            { $match: { createdAt: { $gte: start } } },
+            { $group: { _id: monthKey, count: { $sum: 1 } } },
+        ]),
+    ]);
+
+    const toMap = (rows: { _id: string; count?: number; total?: number }[]) =>
+        new Map(rows.map((r) => [r._id, r.count ?? r.total ?? 0]));
+    const bookingMap = toMap(bookings);
+    const revenueMap = toMap(revenue);
+    const userMap = toMap(users);
+
+    return Array.from({ length: TREND_MONTHS }, (_, i) => {
+        const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+        const month = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+        return {
+            month,
+            bookings: bookingMap.get(month) ?? 0,
+            revenue: revenueMap.get(month) ?? 0,
+            newUsers: userMap.get(month) ?? 0,
+        };
+    });
+}
+
 /**
  * await Tour.updateMany(
         {
@@ -367,5 +410,6 @@ export const StatsService = {
     getBookingStats,
     getPaymentStats,
     getTourStats,
+    getMonthlyTrend,
     getUserStats
 }
