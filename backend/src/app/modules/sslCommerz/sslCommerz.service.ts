@@ -7,6 +7,9 @@ import { ISSLCommerz } from "./sslCommerz.interface";
 import AppError from "../../errorHelpers/AppError";
 import { Payment } from '../payment/payment.model';
 
+// Short enough to finish inside Vercel's function time limit.
+const SSL_INIT_TIMEOUT_MS = 15000;
+
 const sslPaymentInit = async(payload: ISSLCommerz) => {
     
     try {
@@ -47,13 +50,25 @@ const sslPaymentInit = async(payload: ISSLCommerz) => {
             method: "POST",
             url: envVars.SSL.SSL_PAYMENT_API,
             data: data,
-            headers: { "Content-Type" : "application/x-www-form-urlencoded" }
+            headers: { "Content-Type" : "application/x-www-form-urlencoded" },
+            // Without a timeout, a gateway outage leaves the booking request hanging forever.
+            timeout: SSL_INIT_TIMEOUT_MS
         })
-        
+
+        // SSLCommerz answers 200 even on failure; only a GatewayPageURL means the session started.
+        if (!response.data?.GatewayPageURL) {
+            console.log("Payment init rejected", response.data?.status, response.data?.failedreason)
+            throw new AppError(httpStatus.BAD_GATEWAY, "Could not start the payment. Please try again later.")
+        }
+
         return response.data
     } catch (error: any) {
-        console.log("Payment Error Occured", error)
-        throw new AppError(httpStatus.BAD_REQUEST, error.message)
+        if (error instanceof AppError) throw error
+        console.log("Payment Error Occured", error?.code, error?.message)
+        if (axios.isAxiosError(error) && (error.code === "ECONNABORTED" || error.code === "ETIMEDOUT")) {
+            throw new AppError(httpStatus.GATEWAY_TIMEOUT, "The payment gateway is not responding. Please try again in a few minutes.")
+        }
+        throw new AppError(httpStatus.BAD_GATEWAY, "Could not reach the payment gateway. Please try again later.")
     }
 }
 
