@@ -50,6 +50,11 @@ interface EnvConfig {
         REDIS_USERNAME?: string,
         REDIS_PASSWORD?: string
     }
+    // Optional: the AI chat returns 503 until a key is set.
+    GEMINI: {
+        GEMINI_API_KEY?: string,
+        GEMINI_MODEL: string
+    }
 }
 
 const loadEnvVariables = (): EnvConfig => {
@@ -142,6 +147,10 @@ const loadEnvVariables = (): EnvConfig => {
             REDIS_PORT: process.env.REDIS_PORT as string,
             REDIS_USERNAME: process.env.REDIS_USERNAME || undefined,
             REDIS_PASSWORD: process.env.REDIS_PASSWORD || undefined
+        },
+        GEMINI: {
+            GEMINI_API_KEY: process.env.GEMINI_API_KEY || undefined,
+            GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
         }
     }
 }
